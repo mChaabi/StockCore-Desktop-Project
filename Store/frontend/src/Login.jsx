@@ -6,6 +6,18 @@ export default function Login() {
   const [me, setMe] = useState(),
     [error, setError] = useState("");
 
+    function tilt(e) {
+  const box = e.currentTarget.getBoundingClientRect();
+  const x = (e.clientX - box.left) / box.width - 0.5;
+  const y = (e.clientY - box.top) / box.height - 0.5;
+  e.currentTarget.style.setProperty("--rx", -y * 10 + "deg");
+  e.currentTarget.style.setProperty("--ry", x * 10 + "deg");
+}
+function reset(e) {
+  e.currentTarget.style.setProperty("--rx", "0deg");
+  e.currentTarget.style.setProperty("--ry", "0deg");
+}
+
   async function call(path, body) {
     try {
       setError("");
@@ -24,12 +36,16 @@ export default function Login() {
     return <App user={me.user} logout={() => call("/api/auth/logout", {})} />;
 
   return (
-    <form
-      style={{ maxWidth: 360, margin: "80px auto" }}
-      onSubmit={(e) =>
-        call(me.setup ? "/api/auth/setup" : "/api/auth/login", values(e))
-      }
-    >
+    <div className="auth">
+  <span className="orb" />
+  <span className="orb two" />
+  <form
+    onMouseMove={tilt}
+    onMouseLeave={reset}
+    onSubmit={(e) =>
+      call(me.setup ? "/api/auth/setup" : "/api/auth/login", values(e))
+    }
+  >
       <h2>{me.setup ? "Create admin account" : "Log in"}</h2>
       <label>
         Username
@@ -42,5 +58,6 @@ export default function Login() {
       {error && <p className="warn">{error}</p>}
       <button className="gold">{me.setup ? "Create account" : "Log in"}</button>
     </form>
+    </div>
   );
 }
