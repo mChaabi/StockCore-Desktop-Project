@@ -1,0 +1,126 @@
+package es.veloura.ventas;
+
+import es.veloura.inventario.Stock;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.math.BigDecimal;
+import java.util.*;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/admin")
+public class Sales {
+
+  private final JdbcTemplate db;
+  private final Stock stock;
+
+  public Sales(JdbcTemplate db, Stock stock) {
+    this.db = db;
+    this.stock = stock;
+  }
+
+  public record Item(
+    @Positive long variantId,
+    @Min(1) @Max(1000000) int quantity,
+    @NotNull BigDecimal price
+  ) {}
+
+  public record Cart(
+    @NotNull @Pattern(regexp = "CASH|CARD|PENDING") String paymentMethod,
+    @NotEmpty @Size(max = 500) List<@NotNull @Valid Item> items
+  ) {}
+
+  public record Payment(
+    @NotNull @Pattern(regexp = "CASH|CARD") String method
+  ) {}
+
+  @PostMapping("/pos/sale")
+  @Transactional
+  public Map<String, Object> create(@Valid @RequestBody Cart cart) {
+    long id = db.queryForObject("select next value for ids", Long.class);
+    db.update("insert into sales(id,payment) values(?,'PENDING')", id);
+    BigDecimal total = BigDecimal.ZERO;
+    for (Item i : cart.items) {
+      int count = db.update(
+        """
+        insert into sale_lines(sale_id,variant_id,label,price,qty)
+        select ?,v.id,concat(p.sku,' · ',p.name,' / ',v.size_label,' / ',v.color),p.price,?
+        from variants v join products p on p.id=v.product_id
+        where v.id=? and p.active and p.price=? and v.stock>=?
+        """,
+        id,
+        i.quantity,
+        i.variantId,
+        i.price,
+        i.quantity
+      );
+      if (count != 1) throw new IllegalArgumentException(
+        "Revisa el precio, el estado y las existencias del artículo."
+      );
+      total = total.add(i.price.multiply(BigDecimal.valueOf(i.quantity)));
+    }
+    db.update("update sales set total=? where id=?", total, id);
+    if (!cart.paymentMethod.equals("PENDING")) settle(
+      id,
+      new Payment(cart.paymentMethod)
+    );
+    return Map.of("id", id, "total", total);
+  }
+
+  @PostMapping("/sales/{id}/pay")
+  @Transactional
+  public void settle(
+    @PathVariable long id,
+    @Valid @RequestBody Payment payment
+  ) {
+    if (
+      db.update(
+        "update sales set payment=? where id=? and payment='PENDING'",
+        payment.method,
+        id
+      ) != 1
+    ) throw new IllegalArgumentException("El pedido ya no está pendiente.");
+    var lines = db.queryForList(
+      """
+      select l.variant_id,l.qty,p.active from sale_lines l join variants v on v.id=l.variant_id
+      join products p on p.id=v.product_id where sale_id=? order by l.variant_id
+      """,
+      id
+    );
+    for (var line : lines) {
+      if (
+        !Boolean.TRUE.equals(line.get("active"))
+      ) throw new IllegalArgumentException("Producto archivado.");
+      stock.change(
+        (Long) line.get("variant_id"),
+        -((Integer) line.get("qty")),
+        "Venta",
+        id
+      );
+    }
+  }
+
+  @PostMapping("/sales/{id}/cancel")
+  public void cancel(@PathVariable long id) {
+    if (
+      db.update(
+        "update sales set payment='CANCELLED' where id=? and payment='PENDING'",
+        id
+      ) != 1
+    ) throw new IllegalArgumentException(
+      "Solo se pueden cancelar pedidos pendientes."
+    );
+  }
+
+  @GetMapping("/sales")
+  public List<Map<String, Object>> sales() {
+    return db.queryForList("select * from sales order by id desc");
+  }
+
+  @GetMapping("/sales/{id}")
+  public List<Map<String, Object>> lines(@PathVariable long id) {
+    return db.queryForList("select * from sale_lines where sale_id=?", id);
+  }
+}

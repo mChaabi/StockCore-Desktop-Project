@@ -1,0 +1,29 @@
+create sequence if not exists ids;
+create table if not exists categories (
+ id bigint primary key, name varchar_ignorecase(100) unique not null, description varchar(2000)
+);
+create table if not exists products (
+ id bigint primary key, category_id bigint references categories(id) not null,
+ name varchar(120) not null, sku varchar_ignorecase(60) unique not null,
+ price decimal(12,2) not null check(price>=0), description varchar(2000),
+ image_url varchar(2048), active boolean not null
+);
+create table if not exists variants (
+ id bigint primary key, product_id bigint references products(id) not null,
+ size_label varchar_ignorecase(50) not null, color varchar_ignorecase(50) not null,
+ hex varchar(7) not null, stock int default 0 not null check(stock>=0),
+ unique(product_id,size_label,color)
+);
+create table if not exists sales (
+ id bigint primary key, created timestamp default current_timestamp, payment varchar(10) not null,
+ total decimal(20,2) default 0 not null
+);
+create table if not exists sale_lines (
+ sale_id bigint references sales(id), variant_id bigint references variants(id),
+ label varchar(400), price decimal(12,2), qty int check(qty>0), primary key(sale_id,variant_id)
+);
+create table if not exists movements (
+ id bigint primary key, variant_id bigint references variants(id) not null,
+ created timestamp default current_timestamp, delta int not null check(delta<>0),
+ balance int not null, reason varchar(200) not null, sale_id bigint references sales(id)
+);

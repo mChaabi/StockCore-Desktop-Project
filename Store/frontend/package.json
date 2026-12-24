@@ -1,0 +1,53 @@
+{
+  "name": "veloura-desktop",
+  "version": "1.0.0",
+  "productName": "Veloura",
+  "author": "Veloura",
+  "description": "Inventario y caja local",
+  "main": "electron/main.cjs",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "desktop": "electron .",
+    "dist": "node electron/package.cjs && electron-builder --win nsis --x64",
+        "desktop:dev": "electron electron/dev.cjs"
+  
+  },
+  "dependencies": {
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "lucide-react": "0.563.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "5.1.2",
+    "vite": "7.3.1",
+    "electron": "40.2.1",
+    "electron-builder": "26.7.0"
+  },
+  "build": {
+    "appId": "es.veloura.store",
+    "files": [
+      "electron/main.cjs",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../bin/veloura.jar",
+        "to": "veloura.jar"
+      },
+      {
+        "from": "runtime",
+        "to": "runtime"
+      }
+    ],
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "directories": {
+      "output": "release"
+    }
+  }
+}
