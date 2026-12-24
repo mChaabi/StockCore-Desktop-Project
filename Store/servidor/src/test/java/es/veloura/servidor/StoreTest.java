@@ -108,6 +108,15 @@ class StoreTest {
   }
 
   @Test
+  void returnRestoresStockOnce() {
+    long id = sale("CASH", 2);
+    sales.refund(id);
+    assertThrows(IllegalArgumentException.class, () -> sales.refund(id));
+    assertEquals(5, balance());
+    assertEquals("REFUNDED", sales.sales().getFirst().get("payment"));
+  }
+
+  @Test
   void secondLineRollback() {
     catalog.create(product("B2", List.of(v)));
     long second = (Long) stock.variants().getLast().get("id");

@@ -114,6 +114,27 @@ public class Sales {
     );
   }
 
+  @PostMapping("/sales/{id}/return")
+  @Transactional
+  public void refund(@PathVariable long id) {
+    if (
+            db.update(
+                    "update sales set payment='REFUNDED' where id=? and payment in ('CASH','CARD')",
+                    id
+            ) != 1
+    ) throw new IllegalArgumentException("Only paid sales can be returned.");
+    var lines = db.queryForList(
+            "select variant_id,qty from sale_lines where sale_id=? order by variant_id",
+            id
+    );
+    for (var line : lines) stock.change(
+            (Long) line.get("variant_id"),
+            (Integer) line.get("qty"),
+            "Return",
+            id
+    );
+  }
+
   @GetMapping("/sales")
   public List<Map<String, Object>> sales() {
     return db.queryForList("select * from sales order by id desc");
