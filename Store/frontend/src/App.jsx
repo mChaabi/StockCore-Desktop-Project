@@ -25,7 +25,7 @@ const pages = [
   ["Checkout", ShoppingBag, Pos],
   ["Sales", ReceiptText, Sales],
 ];
-export default function App() {
+export default function App({ user, logout }) {
   const [page, setPage] = useState(0),
     [data, setData] = useState(),
     [busy, setBusy] = useState(false);
@@ -125,6 +125,7 @@ export default function App() {
               <DatabaseBackup size={16} />
               Backup
             </button>
+            <button onClick={logout}>Log out ({user})</button>
             <button title="Refresh" disabled={busy} onClick={() => run()}>
               <RotateCw size={16} />
               Refresh

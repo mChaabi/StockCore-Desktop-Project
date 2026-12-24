@@ -1,9 +1,10 @@
 export async function api(path, body, method = body ? "POST" : "GET") {
-  const r = await fetch("/api/admin/" + path, {
+  const r = await fetch(path.startsWith("/") ? path : "/api/admin/" + path, {
     method,
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    body: body !== undefined ? JSON.stringify(body) : undefined,
   });
+  if (r.status === 401) location.reload();
   const data = await r.json().catch(() => null);
   if (!r.ok)
     throw Error(data?.message || "Error de servidor (" + r.status + ")");
