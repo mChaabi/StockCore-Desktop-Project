@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { api, date, money, methods } from "../api";
 import { Table } from "../Ui";
-export default function Sales({ sales, run }) {
+
+export default function Sales({ sales, run, role }) {
   const [detail, set] = useState(),
     [error, fail] = useState(""),
     [filter, choose] = useState("");
+
   async function show(s) {
     try {
       fail("");
@@ -13,6 +15,7 @@ export default function Sales({ sales, run }) {
       fail(e.message);
     }
   }
+
   function finish(s, m) {
     if (
       !confirm(
@@ -39,6 +42,7 @@ export default function Sales({ sales, run }) {
     if (!confirm("Return sale #" + s.id + " (" + money(s.total) + ")?")) return;
     run(() => api("sales/" + s.id + "/return", {}), "Sale returned");
   }
+
   if (detail)
     return (
       <section className="ticket">
@@ -64,6 +68,7 @@ export default function Sales({ sales, run }) {
         </footer>
       </section>
     );
+
   return (
     <>
       {error && <p>{error}</p>}
@@ -87,7 +92,7 @@ export default function Sales({ sales, run }) {
               <td>{methods[s.payment]}</td>
               <td>{money(s.total)}</td>
               <td>
-                {["CASH", "CARD"].includes(s.payment) && (
+                {role === "ADMIN" && ["CASH", "CARD"].includes(s.payment) && (
                   <button onClick={() => refund(s)}>Return</button>
                 )}
                 <button onClick={() => show(s)}>Details</button>{" "}
@@ -98,7 +103,9 @@ export default function Sales({ sales, run }) {
                         {methods[m]}
                       </button>
                     ))}
-                    <button onClick={() => finish(s)}>Cancel</button>
+                    {role === "ADMIN" && (
+                      <button onClick={() => finish(s)}>Cancel</button>
+                    )}
                   </>
                 )}
               </td>

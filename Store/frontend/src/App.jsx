@@ -9,6 +9,7 @@ import {
   RotateCw,
   Layers3,
   DatabaseBackup,
+  UserPlus,
 } from "lucide-react";
 import { api } from "./api";
 import Dashboard from "./pages/Dashboard";
@@ -17,6 +18,8 @@ import Categories from "./pages/Categories";
 import Inventory from "./pages/Inventory";
 import Pos from "./pages/Pos";
 import Sales from "./pages/Sales";
+import Users from "./pages/Users";
+
 const pages = [
   ["Dashboard", LayoutDashboard, Dashboard],
   ["Products", Package, Products],
@@ -24,14 +27,17 @@ const pages = [
   ["Inventory", ArrowLeftRight, Inventory],
   ["Checkout", ShoppingBag, Pos],
   ["Sales", ReceiptText, Sales],
+  ["Users", UserPlus, Users],
 ];
-export default function App({ user, logout }) {
-  const [page, setPage] = useState(0),
+
+export default function App({ user, role, logout }) {
+  const [page, setPage] = useState(role === "ADMIN" ? 0 : 4),
     [data, setData] = useState(),
     [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(),
     [cart, setCart] = useState({});
   const [title, , Page] = pages[page];
+
   async function load() {
     const [categories, products, variants, movements, sales] =
       await Promise.all(
@@ -48,6 +54,7 @@ export default function App({ user, logout }) {
       sales,
     });
   }
+
   async function run(action, success, done) {
     if (busy) return;
     setBusy(true);
@@ -72,13 +79,16 @@ export default function App({ user, logout }) {
       setBusy(false);
     }
   }
+
   useEffect(() => {
     run();
   }, []);
+
   function go(i) {
     setPage(i);
     setNotice(null);
   }
+
   return (
     <>
       <aside>
@@ -86,7 +96,7 @@ export default function App({ user, logout }) {
           <Layers3 /> VELOURA
         </div>
         {pages.map(([name, Icon], i) => (
-          <div key={name}>
+          <div key={name} hidden={role !== "ADMIN" && i !== 4 && i !== 5}>
             {i === 0 && <small>MANAGEMENT</small>}
             {i === 4 && <small>SALES</small>}
             <button
@@ -113,18 +123,20 @@ export default function App({ user, logout }) {
             <h1>{title}</h1>
           </div>
           <div className="row">
-            <button
-              disabled={busy}
-              onClick={() =>
-                run(
-                  () => api("backup", {}),
-                  "Backup saved in .veloura\\backups",
-                )
-              }
-            >
-              <DatabaseBackup size={16} />
-              Backup
-            </button>
+            {role === "ADMIN" && (
+              <button
+                disabled={busy}
+                onClick={() =>
+                  run(
+                    () => api("backup", {}),
+                    "Backup saved in .veloura\\backups",
+                  )
+                }
+              >
+                <DatabaseBackup size={16} />
+                Backup
+              </button>
+            )}
             <button onClick={logout}>Log out ({user})</button>
             <button title="Refresh" disabled={busy} onClick={() => run()}>
               <RotateCw size={16} />
@@ -143,7 +155,14 @@ export default function App({ user, logout }) {
         )}
         {data ? (
           <fieldset disabled={busy}>
-            <Page {...data} run={run} go={go} cart={cart} setCart={setCart} />
+            <Page
+              {...data}
+              run={run}
+              go={go}
+              cart={cart}
+              setCart={setCart}
+              role={role}
+            />
           </fieldset>
         ) : (
           busy && "Connecting…"

@@ -33,7 +33,7 @@ function reset(e) {
 
   if (!me) return <p>{error || "Connecting…"}</p>;
   if (me.user)
-    return <App user={me.user} logout={() => call("/api/auth/logout", {})} />;
+    return <App user={me.user} role={me.role} logout={() => call("/api/auth/logout", {})} />;
 
   return (
     <div className="auth">
