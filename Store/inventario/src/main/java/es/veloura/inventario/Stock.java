@@ -72,15 +72,12 @@ public class Stock {
       "Not enough stock, unknown variant or quantity out of range."
     );
     db.update(
-      """
-      insert into movements(id,variant_id,delta,balance,reason,sale_id)
-      select next value for ids,id,?,stock,?,? from variants where id=?
-      """,
-      delta,
-      reason,
-      sale,
-      id
-    );
+            """
+            insert into movements(id,variant_id,delta,balance,reason,sale_id,username)
+            select next value for ids,id,?,stock,?,?,? from variants where id=?
+            """,
+            delta, reason, sale, CurrentUser.name(), id
+    ) ;
   }
 
   @GetMapping("/movements")

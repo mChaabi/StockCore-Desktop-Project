@@ -2,54 +2,50 @@ import { useState } from "react";
 import { api, date, money, methods } from "../api";
 import { Table } from "../Ui";
 
+const isPaid = (s) => ["CASH", "CARD"].includes(s.payment);
+
 export default function Sales({ sales, run, role }) {
-  const [detail, set] = useState(),
-    [error, fail] = useState(""),
-    [filter, choose] = useState("");
+  const [detail, setDetail] = useState(),
+    [error, setError] = useState(""),
+    [person, setPerson] = useState(""),
+    [day, setDay] = useState("");
+  const boss = role !== "EMPLOYEE";
+  const people = [...new Set(sales.map((s) => s.sold_by).filter(Boolean))];
+  const list = sales.filter(
+    (s) =>
+      (!person || s.sold_by === person) &&
+      (!day || new Date(s.created).toLocaleDateString("en-CA") === day),
+  );
+  const summary = {};
+  for (const s of list.filter(isPaid)) {
+    const row = (summary[s.sold_by || "Unknown"] ??= { count: 0, cents: 0 });
+    row.count++;
+    row.cents += Math.round(s.total * 100);
+  }
 
   async function show(s) {
     try {
-      fail("");
-      set({ ...s, lines: await api("sales/" + s.id) });
+      setError("");
+      setDetail({ ...s, lines: await api("sales/" + s.id) });
     } catch (e) {
-      fail(e.message);
+      setError(e.message);
     }
   }
-
-  function finish(s, m) {
-    if (
-      !confirm(
-        (m
-          ? "Record payment of " + money(s.total) + " by " + methods[m]
-          : "Cancel order") +
-          " #" +
-          s.id +
-          "?",
-      )
-    )
-      return;
-    run(
-      () =>
-        m
-          ? api("sales/" + s.id + "/pay", { method: m })
-          : api("sales/" + s.id + "/cancel", {}),
-      m ? "Sale recorded" : "Order cancelled",
-      () => set(null),
-    );
-  }
-
-  function refund(s) {
-    if (!confirm("Return sale #" + s.id + " (" + money(s.total) + ")?")) return;
-    run(() => api("sales/" + s.id + "/return", {}), "Sale returned");
+  function act(s, path, body, question, success) {
+    if (confirm(question + " #" + s.id + " (" + money(s.total) + ")?"))
+      run(() => api("sales/" + s.id + "/" + path, body), success);
   }
 
   if (detail)
     return (
       <section className="ticket">
         <h2>Veloura · #{detail.id}</h2>
-        <p>
-          {date(detail.created)} · {methods[detail.payment]}
-        </p>
+        <p>Status: {methods[detail.payment]}</p>
+        <p>Sold by {detail.sold_by || "—"} on {date(detail.created)}</p>
+        {detail.paid_by && <p>Paid to {detail.paid_by} on {date(detail.paid_at)}</p>}
+        {detail.closed_by && (
+          <p>{methods[detail.payment]} by {detail.closed_by} on {date(detail.closed_at)}</p>
+        )}
         {detail.lines.map((l) => (
           <article key={l.variant_id}>
             {l.label}
@@ -61,56 +57,58 @@ export default function Sales({ sales, run, role }) {
         ))}
         <h2>Total {money(detail.total)}</h2>
         <footer>
-          <button onClick={() => set(null)}>Back</button>
-          <button className="gold" onClick={() => window.print()}>
-            Print
-          </button>
+          <button onClick={() => setDetail()}>Back</button>
+          <button className="gold" onClick={() => window.print()}>Print</button>
         </footer>
       </section>
     );
 
   return (
     <>
-      {error && <p>{error}</p>}
+      {error && <p className="warn">{error}</p>}
       <div className="toolbar">
-        <select value={filter} onChange={(e) => choose(e.target.value)}>
-          <option value="">All statuses</option>
-          {Object.entries(methods).map(([key, m]) => (
-            <option key={key} value={key}>
-              {m}
-            </option>
-          ))}
+        <select value={person} onChange={(e) => setPerson(e.target.value)}>
+          <option value="">All people</option>
+          {people.map((p) => <option key={p}>{p}</option>)}
         </select>
+        <input type="date" value={day} onChange={(e) => setDay(e.target.value)} />
       </div>
-      <Table headers={["No.", "Creation date", "Payment", "Total", "Actions"]}>
-        {sales
-          .filter((s) => !filter || s.payment === filter)
-          .map((s) => (
-            <tr key={s.id}>
-              <td>#{s.id}</td>
-              <td>{date(s.created)}</td>
-              <td>{methods[s.payment]}</td>
-              <td>{money(s.total)}</td>
-              <td>
-                {role === "ADMIN" && ["CASH", "CARD"].includes(s.payment) && (
-                  <button onClick={() => refund(s)}>Return</button>
-                )}
-                <button onClick={() => show(s)}>Details</button>{" "}
-                {s.payment === "PENDING" && (
-                  <>
-                    {["CASH", "CARD"].map((m) => (
-                      <button key={m} onClick={() => finish(s, m)}>
-                        {methods[m]}
-                      </button>
-                    ))}
-                    {role === "ADMIN" && (
-                      <button onClick={() => finish(s)}>Cancel</button>
-                    )}
-                  </>
-                )}
-              </td>
+      {boss && (
+        <Table headers={["Person", "Paid sales", "Total"]}>
+          {Object.entries(summary).map(([name, r]) => (
+            <tr key={name}>
+              <td>{name}</td>
+              <td>{r.count}</td>
+              <td>{money(r.cents / 100)}</td>
             </tr>
           ))}
+        </Table>
+      )}
+      <Table headers={["No.", "Date", "Sold by", "Status", "Total", "Actions"]}>
+        {list.map((s) => (
+          <tr key={s.id}>
+            <td>#{s.id}</td>
+            <td>{date(s.created)}</td>
+            <td>{s.sold_by || "—"}</td>
+            <td>{methods[s.payment]}</td>
+            <td>{money(s.total)}</td>
+            <td>
+              <button onClick={() => show(s)}>Details</button>
+              {s.payment === "PENDING" &&
+                ["CASH", "CARD"].map((m) => (
+                  <button key={m} onClick={() => act(s, "pay", { method: m }, "Collect " + methods[m] + " for", "Sale recorded")}>
+                    {methods[m]}
+                  </button>
+                ))}
+              {boss && s.payment === "PENDING" && (
+                <button onClick={() => act(s, "cancel", {}, "Cancel order", "Order cancelled")}>Cancel</button>
+              )}
+              {boss && isPaid(s) && (
+                <button onClick={() => act(s, "return", {}, "Return sale", "Sale returned")}>Return</button>
+              )}
+            </td>
+          </tr>
+        ))}
       </Table>
     </>
   );

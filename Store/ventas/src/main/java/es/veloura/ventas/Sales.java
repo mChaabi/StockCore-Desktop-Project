@@ -1,5 +1,6 @@
 package es.veloura.ventas;
 
+import es.veloura.inventario.CurrentUser;
 import es.veloura.inventario.Stock;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
@@ -40,7 +41,7 @@ public class Sales {
   @Transactional
   public Map<String, Object> create(@Valid @RequestBody Cart cart) {
     long id = db.queryForObject("select next value for ids", Long.class);
-    db.update("insert into sales(id,payment) values(?,'PENDING')", id);
+    db.update("insert into sales(id,payment,sold_by) values(?,'PENDING',?)", id, CurrentUser.name());
     BigDecimal total = BigDecimal.ZERO;
     for (Item i : cart.items) {
       int count = db.update(
@@ -76,11 +77,9 @@ public class Sales {
     @Valid @RequestBody Payment payment
   ) {
     if (
-      db.update(
-        "update sales set payment=? where id=? and payment='PENDING'",
-        payment.method,
-        id
-      ) != 1
+            db.update(
+                    "update sales set payment=?, paid_by=?, paid_at=current_timestamp where id=? and payment='PENDING'",
+                    payment.method, CurrentUser.name(), id) != 1
     ) throw new IllegalArgumentException("The order is no longer pending.");
     var lines = db.queryForList(
       """
@@ -105,10 +104,9 @@ public class Sales {
   @PostMapping("/sales/{id}/cancel")
   public void cancel(@PathVariable long id) {
     if (
-      db.update(
-        "update sales set payment='CANCELLED' where id=? and payment='PENDING'",
-        id
-      ) != 1
+            db.update(
+                    "update sales set payment='CANCELLED', closed_by=?, closed_at=current_timestamp where id=? and payment='PENDING'",
+                    CurrentUser.name(), id) != 1
     ) throw new IllegalArgumentException(
       "Only pending orders can be cancelled."
     );
@@ -119,9 +117,8 @@ public class Sales {
   public void refund(@PathVariable long id) {
     if (
             db.update(
-                    "update sales set payment='REFUNDED' where id=? and payment in ('CASH','CARD')",
-                    id
-            ) != 1
+                    "update sales set payment='REFUNDED', closed_by=?, closed_at=current_timestamp where id=? and payment in ('CASH','CARD')",
+                    CurrentUser.name(), id) != 1
     ) throw new IllegalArgumentException("Only paid sales can be returned.");
     var lines = db.queryForList(
             "select variant_id,qty from sale_lines where sale_id=? order by variant_id",

@@ -31,7 +31,7 @@ const pages = [
 ];
 
 export default function App({ user, role, logout }) {
-  const [page, setPage] = useState(role === "ADMIN" ? 0 : 4),
+  const [page, setPage] = useState(role === "EMPLOYEE" ? 4 : 0),
     [data, setData] = useState(),
     [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(),
@@ -96,7 +96,13 @@ export default function App({ user, role, logout }) {
           <Layers3 /> VELOURA
         </div>
         {pages.map(([name, Icon], i) => (
-          <div key={name} hidden={role !== "ADMIN" && i !== 4 && i !== 5}>
+          <div
+            key={name}
+            hidden={
+              (role === "EMPLOYEE" && i !== 4 && i !== 5) ||
+              (i === 6 && role !== "OWNER")
+            }
+          >
             {i === 0 && <small>MANAGEMENT</small>}
             {i === 4 && <small>SALES</small>}
             <button
@@ -123,7 +129,7 @@ export default function App({ user, role, logout }) {
             <h1>{title}</h1>
           </div>
           <div className="row">
-            {role === "ADMIN" && (
+            {role === "OWNER" && (
               <button
                 disabled={busy}
                 onClick={() =>

@@ -32,3 +32,12 @@ create table if not exists app_users (
                                          id bigint primary key, username varchar_ignorecase(50) unique not null,
     password varchar(100) not null, role varchar(10) not null
     );
+
+alter table sales add column if not exists sold_by varchar(50);
+alter table sales add column if not exists paid_by varchar(50);
+alter table sales add column if not exists paid_at timestamp;
+alter table sales add column if not exists closed_by varchar(50);
+alter table sales add column if not exists closed_at timestamp;
+alter table movements add column if not exists username varchar(50);
+update app_users set role='OWNER' where role='ADMIN';
+update app_users set role='EMPLOYEE' where role='CASHIER';

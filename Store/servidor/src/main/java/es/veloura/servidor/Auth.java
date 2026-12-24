@@ -28,30 +28,38 @@ public class Auth {
     public Map<String, Object> me(HttpServletRequest req) {
         var session = req.getSession(false);
         Object user = session == null ? null : session.getAttribute("user");
-        return Map.of("setup", noUsers(), "user", user == null ? "" : user);
+        Object role = session == null ? null : session.getAttribute("role");
+        return Map.of(
+                "setup", noUsers(),
+                "user", user == null ? "" : user,
+                "role", role == null ? "" : role
+        );
     }
 
     @PostMapping("/setup")
     public synchronized void setup(@Valid @RequestBody Credentials c, HttpServletRequest req) {
         if (!noUsers()) throw new IllegalArgumentException("Setup is already done.");
         db.update(
-                "insert into app_users values(next value for ids,?,?,'ADMIN')",
+                "insert into app_users values(next value for ids,?,?,'OWNER')",
                 c.username().trim(),
                 encoder.encode(c.password())
         );
-        start(req, c.username().trim());
+        start(req, c.username().trim(), "OWNER");
     }
 
     @PostMapping("/login")
     public void login(@Valid @RequestBody Credentials c, HttpServletRequest req) {
-        var hashes = db.queryForList(
-                "select password from app_users where username=?",
-                String.class,
+        var rows = db.queryForList(
+                "select username,password,role from app_users where username=?",
                 c.username().trim()
         );
-        if (hashes.isEmpty() || !encoder.matches(c.password(), hashes.getFirst()))
+        if (rows.isEmpty() || !encoder.matches(c.password(), (String) rows.getFirst().get("password")))
             throw new IllegalArgumentException("Wrong username or password.");
-        start(req, c.username().trim());
+        start(
+                req,
+                (String) rows.getFirst().get("username"),
+                (String) rows.getFirst().get("role")
+        );
     }
 
     @PostMapping("/logout")
@@ -64,9 +72,10 @@ public class Auth {
         return db.queryForObject("select count(*) from app_users", Long.class) == 0;
     }
 
-    private void start(HttpServletRequest req, String username) {
+    private void start(HttpServletRequest req, String username, String role) {
         req.getSession();
         req.changeSessionId();
         req.getSession().setAttribute("user", username);
+        req.getSession().setAttribute("role", role);
     }
 }

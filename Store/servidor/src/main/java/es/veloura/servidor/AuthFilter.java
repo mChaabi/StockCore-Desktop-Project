@@ -27,6 +27,20 @@ public class AuthFilter extends OncePerRequestFilter {
             res.getWriter().write("{\"message\":\"Please log in.\"}");
             return;
         }
+        String path = req.getServletPath();
+        Object role = session.getAttribute("role");
+        boolean allowed = "OWNER".equals(role)
+                || ("MANAGER".equals(role)
+                && !path.equals("/api/admin/users") && !path.equals("/api/admin/backup"))
+                || "GET".equals(req.getMethod())
+                || path.equals("/api/admin/pos/sale")
+                || path.matches("/api/admin/sales/\\d+/pay");
+        if (!allowed) {
+            res.setStatus(403);
+            res.setContentType("application/json");
+            res.getWriter().write("{\"message\":\"Admin only.\"}");
+            return;
+        }
         chain.doFilter(req, res);
     }
 }
