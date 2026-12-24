@@ -27,3 +27,8 @@ create table if not exists movements (
  created timestamp default current_timestamp, delta int not null check(delta<>0),
  balance int not null, reason varchar(200) not null, sale_id bigint references sales(id)
 );
+
+create table if not exists app_users (
+                                         id bigint primary key, username varchar_ignorecase(50) unique not null,
+    password varchar(100) not null, role varchar(10) not null
+    );
