@@ -26,8 +26,8 @@ export default function Pos({ products, variants, cart, setCart, run }) {
     run(
       () => api("pos/sale", body),
       pay === "PENDING"
-        ? "Pedido guardado"
-        : "Venta registrada · " + money(total),
+        ? "Order saved"
+        : "Sale recorded · " + money(total),
       () => setCart({}),
     );
   }
@@ -59,13 +59,13 @@ export default function Pos({ products, variants, cart, setCart, run }) {
             </section>
           ))}
         {!products.some((p) => p.active && matches(p, q)) && (
-          <p>Sin productos disponibles.</p>
+          <p>No products available.</p>
         )}
       </div>
       <section className="cart">
-        <h2>Venta actual</h2>
+        <h2>Current sale</h2>
         {!items.length && (
-          <p>Elige una talla y un color para añadir un artículo.</p>
+          <p>Choose a size and color to add an item.</p>
         )}
         {items.map((v) => (
           <article key={v.id}>
@@ -88,7 +88,7 @@ export default function Pos({ products, variants, cart, setCart, run }) {
               {money(v.price * cart[v.id])}
             </div>
             {(!v.active || cart[v.id] > v.stock) && (
-              <span className="warn">Revisa la cantidad o el estado</span>
+              <span className="warn">Check the quantity or status</span>
             )}
           </article>
         ))}
@@ -103,7 +103,7 @@ export default function Pos({ products, variants, cart, setCart, run }) {
             </option>
           ))}
         </select>
-        {pay === "PENDING" && <p>El pedido no reserva stock.</p>}
+        {pay === "PENDING" && <p>The order does not reserve stock.</p>}
         <button
           className="gold"
           disabled={
@@ -112,7 +112,7 @@ export default function Pos({ products, variants, cart, setCart, run }) {
           }
           onClick={checkout}
         >
-          {pay === "PENDING" ? "Guardar pedido" : "Registrar cobro"}
+          {pay === "PENDING" ? "Save order" : "Record payment"}
         </button>
       </section>
     </div>

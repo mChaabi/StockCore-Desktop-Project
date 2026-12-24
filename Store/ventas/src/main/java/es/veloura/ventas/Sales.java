@@ -57,7 +57,7 @@ public class Sales {
         i.quantity
       );
       if (count != 1) throw new IllegalArgumentException(
-        "Revisa el precio, el estado y las existencias del artículo."
+        "Check the item's price, status and stock."
       );
       total = total.add(i.price.multiply(BigDecimal.valueOf(i.quantity)));
     }
@@ -81,7 +81,7 @@ public class Sales {
         payment.method,
         id
       ) != 1
-    ) throw new IllegalArgumentException("El pedido ya no está pendiente.");
+    ) throw new IllegalArgumentException("The order is no longer pending.");
     var lines = db.queryForList(
       """
       select l.variant_id,l.qty,p.active from sale_lines l join variants v on v.id=l.variant_id
@@ -92,11 +92,11 @@ public class Sales {
     for (var line : lines) {
       if (
         !Boolean.TRUE.equals(line.get("active"))
-      ) throw new IllegalArgumentException("Producto archivado.");
+      ) throw new IllegalArgumentException("Product archived.");
       stock.change(
         (Long) line.get("variant_id"),
         -((Integer) line.get("qty")),
-        "Venta",
+        "Sale",
         id
       );
     }
@@ -110,7 +110,7 @@ public class Sales {
         id
       ) != 1
     ) throw new IllegalArgumentException(
-      "Solo se pueden cancelar pedidos pendientes."
+      "Only pending orders can be cancelled."
     );
   }
 

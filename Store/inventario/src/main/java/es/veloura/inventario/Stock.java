@@ -36,7 +36,7 @@ public class Stock {
       v.color.trim(),
       v.colorHex
     );
-    if (v.stock > 0) change(key, v.stock, "Stock inicial", null);
+    if (v.stock > 0) change(key, v.stock, "Initial stock", null);
   }
 
   @GetMapping("/variants")
@@ -69,7 +69,7 @@ public class Stock {
         delta
       ) != 1
     ) throw new IllegalArgumentException(
-      "Stock insuficiente, variante inexistente o cantidad fuera de rango."
+      "Not enough stock, unknown variant or quantity out of range."
     );
     db.update(
       """

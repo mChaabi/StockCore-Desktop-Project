@@ -24,7 +24,7 @@ public class Errors {
   public Map<String, String> validation() {
     return Map.of(
       "message",
-      "Revisa los campos obligatorios, cantidades y precios."
+      "Check the required fields, quantities and prices."
     );
   }
 
@@ -33,7 +33,7 @@ public class Errors {
   public Map<String, String> conflict() {
     return Map.of(
       "message",
-      "Categoría, SKU o variante duplicados, o registro vinculado a otros datos."
+      "Duplicate category, SKU or variant, or record linked to other data."
     );
   }
 }

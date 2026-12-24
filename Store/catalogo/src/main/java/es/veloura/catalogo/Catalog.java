@@ -43,7 +43,7 @@ public class Catalog {
 
   private void check(int count) {
     if (count != 1) throw new IllegalArgumentException(
-      "El registro ya no existe."
+      "The record no longer exists."
     );
   }
 
@@ -96,7 +96,7 @@ public class Catalog {
   public Map<String, Long> create(@Valid @RequestBody Product p) {
     if (
       p.variants == null || p.variants.isEmpty()
-    ) throw new IllegalArgumentException("Añade una variante.");
+    ) throw new IllegalArgumentException("Add a variant.");
     long id = db.queryForObject("select next value for ids", Long.class);
     db.update(
       "insert into products(id,category_id,name,sku,price,description,image_url,active) values(?,?,?,?,?,?,?,?)",

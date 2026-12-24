@@ -13,7 +13,7 @@ export default function Categories({ categories, products, run }) {
           body,
           c.id ? "PUT" : "POST",
         ),
-      "Categoría guardada",
+      "Category saved",
       () => {
         form.reset();
         set({});
@@ -24,25 +24,25 @@ export default function Categories({ categories, products, run }) {
     <>
       <form key={c.id || 0} onSubmit={save} className="row">
         <label>
-          Nombre
+          Name
           <input name="name" required maxLength="100" defaultValue={c.name} />
         </label>
         <label>
-          Descripción
+          Description
           <input
             name="description"
             maxLength="2000"
             defaultValue={c.description}
           />
         </label>
-        <button className="gold">{c.id ? "Guardar" : "Crear categoría"}</button>
+        <button className="gold">{c.id ? "Save" : "Create category"}</button>
         {c.id && (
           <button type="button" onClick={() => set({})}>
-            Cancelar
+            Cancel
           </button>
         )}
       </form>
-      <Table headers={["Categoría", "Descripción", "Productos", "Acciones"]}>
+      <Table headers={["Category", "Description", "Products", "Actions"]}>
         {categories.map((x) => {
           const n = products.filter((p) => p.category_id === x.id).length;
           return (
@@ -51,18 +51,18 @@ export default function Categories({ categories, products, run }) {
               <td>{x.description}</td>
               <td>{n}</td>
               <td>
-                <button onClick={() => set(x)}>Editar</button>{" "}
+                <button onClick={() => set(x)}>Edit</button>{" "}
                 <button
                   disabled={!!n || c.id === x.id}
                   onClick={() =>
-                    confirm("¿Eliminar " + x.name + "?") &&
+                    confirm("¿Delete " + x.name + "?") &&
                     run(
                       () => api("categories/" + x.id, undefined, "DELETE"),
-                      "Categoría eliminada",
+                      "Category deleted",
                     )
                   }
                 >
-                  Eliminar
+                  Delete
                 </button>
               </td>
             </tr>

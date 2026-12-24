@@ -16,20 +16,20 @@ export default function Dashboard({ products, sales, go, categories }) {
   const paid = sales.filter((s) => ["CASH", "CARD"].includes(s.payment));
   const stats = [
     [
-      "Ingresos",
+      "Revenue",
       money(paid.reduce((sum, s) => sum + Math.round(s.total * 100), 0) / 100),
       Wallet,
       5,
     ],
-    ["Ventas cobradas", paid.length, ReceiptText, 5],
+    ["Paid sales", paid.length, ReceiptText, 5],
     [
-      "Pendientes",
+      "Pending",
       sales.filter((s) => s.payment === "PENDING").length,
       Clock,
       5,
     ],
-    ["Productos", products.length, Package, 1],
-    ["Stock bajo", low.length, TriangleAlert, 3],
+    ["Products", products.length, Package, 1],
+    ["Low stock", low.length, TriangleAlert, 3],
   ];
   return (
     <>
@@ -44,16 +44,15 @@ export default function Dashboard({ products, sales, go, categories }) {
       </div>
       {!products.length && (
         <section className="welcome">
-          <h2>Prepara tu inventario</h2>
+          <h2>Set up your inventory</h2>
           <p>
-            Crea una categoría y añade tu primer producto con sus tallas,
-            colores y cantidades.
+            Create a category and add your first product with its sizes, colors and quantities.
           </p>
           <button
             className="gold"
             onClick={() => go(categories.length ? 1 : 2)}
           >
-            {categories.length ? "Añadir producto" : "Crear categoría"}{" "}
+            {categories.length ? "Add product" : "Create category"}{" "}
             <ArrowUpRight size={16} />
           </button>
         </section>
@@ -61,9 +60,9 @@ export default function Dashboard({ products, sales, go, categories }) {
       <div className="split">
         <div>
           <h2>
-            Stock bajo <small>Productos activos con 5 unidades o menos</small>
+            Low stock <small>Active products with 5 units or fewer</small>
           </h2>
-          <Table headers={["Producto", "Categoría", "Unidades"]}>
+          <Table headers={["Product", "Category", "Units"]}>
             {low.map((p) => (
               <tr key={p.id}>
                 <td>
@@ -77,10 +76,10 @@ export default function Dashboard({ products, sales, go, categories }) {
         </div>
         <div>
           <h2>
-            Últimos pedidos<small>Por fecha de creación</small>
+            Latest orders<small>By creation date</small>
           </h2>
           <section>
-            {!sales.length && <p className="empty">Aún no hay pedidos</p>}
+            {!sales.length && <p className="empty">No orders yet</p>}
             {sales.slice(0, 6).map((s) => (
               <article key={s.id}>
                 <div className="toolbar">
@@ -93,7 +92,7 @@ export default function Dashboard({ products, sales, go, categories }) {
               </article>
             ))}
             <button onClick={() => go(5)}>
-              Ver ventas <ArrowUpRight size={14} />
+              View sales <ArrowUpRight size={14} />
             </button>
           </section>
         </div>

@@ -12,7 +12,7 @@ function fail(message) {
   closing = true;
   dialog.showErrorBox(
     "Veloura",
-    message + "\nConsulta " + app.getPath("userData") + " / backend.log",
+    message + "\nCheck " + app.getPath("userData") + " / backend.log",
   );
   app.quit();
 }
@@ -39,11 +39,11 @@ function start() {
   server.on("error", (e) => fail(e.message));
   server.on("exit", () =>
     fail(
-      "El servidor se ha detenido. Comprueba si otra instancia tiene abierta la base de datos.",
+      "The server stopped. Check if another instance has the database open.",
     ),
   );
   server.stderr.pipe(log, { end: false });
-  timer = setTimeout(() => fail("Tiempo de inicio agotado."), 90000);
+  timer = setTimeout(() => fail("Startup timed out."), 90000);
   readline.createInterface({ input: server.stdout }).on("line", (line) => {
     log.write(line + "\n");
     const m = line.match(/^VELOURA_PORT=(\d+)$/);

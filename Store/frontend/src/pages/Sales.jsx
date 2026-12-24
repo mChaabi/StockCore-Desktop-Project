@@ -17,8 +17,8 @@ export default function Sales({ sales, run }) {
     if (
       !confirm(
         (m
-          ? "¿Registrar cobro de " + money(s.total) + " en " + methods[m]
-          : "¿Cancelar pedido") +
+          ? "Record payment of " + money(s.total) + " by " + methods[m]
+          : "Cancel order") +
           " #" +
           s.id +
           "?",
@@ -30,7 +30,7 @@ export default function Sales({ sales, run }) {
         m
           ? api("sales/" + s.id + "/pay", { method: m })
           : api("sales/" + s.id + "/cancel", {}),
-      m ? "Venta registrada" : "Pedido cancelado",
+      m ? "Sale recorded" : "Order cancelled",
       () => set(null),
     );
   }
@@ -52,9 +52,9 @@ export default function Sales({ sales, run }) {
         ))}
         <h2>Total {money(detail.total)}</h2>
         <footer>
-          <button onClick={() => set(null)}>Volver</button>
+          <button onClick={() => set(null)}>Back</button>
           <button className="gold" onClick={() => window.print()}>
-            Imprimir
+            Print
           </button>
         </footer>
       </section>
@@ -64,7 +64,7 @@ export default function Sales({ sales, run }) {
       {error && <p>{error}</p>}
       <div className="toolbar">
         <select value={filter} onChange={(e) => choose(e.target.value)}>
-          <option value="">Todos los estados</option>
+          <option value="">All statuses</option>
           {Object.entries(methods).map(([key, m]) => (
             <option key={key} value={key}>
               {m}
@@ -73,7 +73,7 @@ export default function Sales({ sales, run }) {
         </select>
       </div>
       <Table
-        headers={["N.º", "Fecha de creación", "Pago", "Total", "Acciones"]}
+        headers={["No.", "Creation date", "Payment", "Total", "Actions"]}
       >
         {sales
           .filter((s) => !filter || s.payment === filter)
@@ -84,7 +84,7 @@ export default function Sales({ sales, run }) {
               <td>{methods[s.payment]}</td>
               <td>{money(s.total)}</td>
               <td>
-                <button onClick={() => show(s)}>Detalle</button>{" "}
+                <button onClick={() => show(s)}>Details</button>{" "}
                 {s.payment === "PENDING" && (
                   <>
                     {["CASH", "CARD"].map((m) => (
@@ -92,7 +92,7 @@ export default function Sales({ sales, run }) {
                         {methods[m]}
                       </button>
                     ))}
-                    <button onClick={() => finish(s)}>Cancelar</button>
+                    <button onClick={() => finish(s)}>Cancel</button>
                   </>
                 )}
               </td>

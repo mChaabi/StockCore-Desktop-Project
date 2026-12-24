@@ -17,7 +17,7 @@ export function SearchBox({ q, set }) {
     <label className="search row">
       <Search size={17} />
       <input
-        placeholder="Buscar por nombre o SKU"
+        placeholder="Search by name or SKU"
         value={q}
         onChange={(e) => set(e.target.value)}
       />
@@ -44,7 +44,7 @@ export function Table({ headers, children }) {
           ) : (
             <tr>
               <td colSpan={headers.length} className="empty">
-                Sin registros
+                No records
               </td>
             </tr>
           )}
@@ -57,19 +57,19 @@ export function VariantFields({ remove }) {
   return (
     <div className="row variant">
       <label>
-        Talla
-        <input required name="size" defaultValue="Única" maxLength="50" />
+        Size
+        <input required name="size" defaultValue="One size" maxLength="50" />
       </label>
       <label>
         Color
-        <input required name="color" defaultValue="Negro" maxLength="50" />
+        <input required name="color" defaultValue="Black" maxLength="50" />
       </label>
       <label>
-        Tono
+        Shade
         <input type="color" name="colorHex" defaultValue="#232323" />
       </label>
       <label>
-        Inicial
+        Initial
         <input
           required
           type="number"

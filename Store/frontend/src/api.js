@@ -10,21 +10,21 @@ export async function api(path, body, method = body ? "POST" : "GET") {
   return data;
 }
 export const money = (n) =>
-  new Intl.NumberFormat("es-ES", { style: "currency", currency: "USD" }).format(
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
     n,
   );
 export const date = (s) =>
-  new Date(s).toLocaleString("es-ES", {
+  new Date(s).toLocaleString("en-US", {
     dateStyle: "medium",
     timeStyle: "short",
   });
 export const label = (v) =>
   v.sku + " · " + v.name + " / " + v.size_label + " / " + v.color;
 export const methods = {
-  CASH: "Efectivo",
-  CARD: "Tarjeta",
-  PENDING: "Pendiente",
-  CANCELLED: "Cancelado",
+  CASH: "Cash",
+  CARD: "Card",
+  PENDING: "Pending",
+  CANCELLED: "Cancelled",
 };
 export const values = (e) => {
   e.preventDefault();

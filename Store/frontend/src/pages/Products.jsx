@@ -30,17 +30,17 @@ export default function Products({ categories, products, run, go }) {
     run(
       () =>
         api("products" + (p.id ? "/" + p.id : ""), body, p.id ? "PUT" : "POST"),
-      "Producto guardado",
+      "Product saved",
       () => set(null),
     );
   }
   if (p)
     return (
       <form onSubmit={save}>
-        <h2>{p.id ? "Editar producto" : "Nuevo producto"}</h2>
+        <h2>{p.id ? "Edit product" : "New product"}</h2>
         <div className="grid">
           <label>
-            Nombre
+            Name
             <input name="name" required maxLength="120" defaultValue={p.name} />
           </label>
           <label>
@@ -48,7 +48,7 @@ export default function Products({ categories, products, run, go }) {
             <input name="sku" required maxLength="60" defaultValue={p.sku} />
           </label>
           <label>
-            Precio (USD)
+            Price (USD)
             <input
               name="price"
               required
@@ -59,13 +59,13 @@ export default function Products({ categories, products, run, go }) {
             />
           </label>
           <label>
-            Categoría
+            Category
             <select
               name="categoryId"
               required
               defaultValue={p.category_id || ""}
             >
-              <option value="">Selecciona…</option>
+              <option value="">Select…</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -74,7 +74,7 @@ export default function Products({ categories, products, run, go }) {
             </select>
           </label>
           <label>
-            Imagen (URL o /uploads/…)
+            Image (URL or /uploads/…)
             <input
               name="imageUrl"
               defaultValue={p.image_url}
@@ -82,7 +82,7 @@ export default function Products({ categories, products, run, go }) {
             />
           </label>
           <label>
-            Descripción
+            Description
             <input
               name="description"
               defaultValue={p.description}
@@ -96,10 +96,10 @@ export default function Products({ categories, products, run, go }) {
             name="active"
             defaultChecked={p.active ?? true}
           />{" "}
-          Disponible en caja
+          Available at checkout
         </p>
         {p.id ? (
-          <p>Gestiona las variantes y existencias en Inventario.</p>
+          <p>Manage variants and stock in Inventory.</p>
         ) : (
           <>
             {rows.map((k) => (
@@ -116,15 +116,15 @@ export default function Products({ categories, products, run, go }) {
               type="button"
               onClick={() => change([...rows, Math.max(...rows) + 1])}
             >
-              + Añadir variante
+              + Add variant
             </button>
           </>
         )}
         <footer>
           <button type="button" onClick={() => set(null)}>
-            Cancelar
+            Cancel
           </button>
-          <button className="gold">Guardar producto</button>
+          <button className="gold">Save product</button>
         </footer>
       </form>
     );
@@ -133,7 +133,7 @@ export default function Products({ categories, products, run, go }) {
       <div className="toolbar">
         <SearchBox q={q} set={search} />
         <select value={cat} onChange={(e) => filter(e.target.value)}>
-          <option value="">Todas las categorías</option>
+          <option value="">All categories</option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -148,17 +148,17 @@ export default function Products({ categories, products, run, go }) {
             set({});
           }}
         >
-          {categories.length ? "+ Nuevo producto" : "Crear primera categoría"}
+          {categories.length ? "+ New product" : "Create first category"}
         </button>
       </div>
       <Table
         headers={[
-          "Producto",
-          "Categoría",
-          "Precio",
+          "Product",
+          "Category",
+          "Price",
           "Stock",
-          "Estado",
-          "Acciones",
+          "Status",
+          "Actions",
         ]}
       >
         {products
@@ -173,9 +173,9 @@ export default function Products({ categories, products, run, go }) {
               <td className={x.stock_qty <= 5 ? "warn" : "ok"}>
                 {x.stock_qty}
               </td>
-              <td>{x.active ? "Activo" : "Archivado"}</td>
+              <td>{x.active ? "Active" : "Archived"}</td>
               <td>
-                <button onClick={() => set(x)}>Editar</button>
+                <button onClick={() => set(x)}>Edit</button>
               </td>
             </tr>
           ))}

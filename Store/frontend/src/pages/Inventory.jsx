@@ -17,7 +17,7 @@ export default function Inventory({ variants, movements, products, run, go }) {
               delta: Number(f.qty) * Number(f.sign),
               reason: f.reason,
             }),
-      "Inventario actualizado",
+      "Inventory updated",
       () => {
         select(null);
         add(false);
@@ -28,7 +28,7 @@ export default function Inventory({ variants, movements, products, run, go }) {
     <>
       {item || adding ? (
         <form onSubmit={save}>
-          <h2>{adding ? "Nueva variante" : label(item)}</h2>
+          <h2>{adding ? "New variant" : label(item)}</h2>
           {adding ? (
             <>
               <select name="product">
@@ -43,11 +43,11 @@ export default function Inventory({ variants, movements, products, run, go }) {
           ) : (
             <div className="row">
               <select name="sign">
-                <option value="1">Entrada</option>
-                <option value="-1">Salida</option>
+                <option value="1">Stock in</option>
+                <option value="-1">Stock out</option>
               </select>
               <label>
-                Unidades
+                Units
                 <input
                   name="qty"
                   type="number"
@@ -57,7 +57,7 @@ export default function Inventory({ variants, movements, products, run, go }) {
                 />
               </label>
               <label>
-                Motivo
+                Reason
                 <input name="reason" required maxLength="200" />
               </label>
             </div>
@@ -70,9 +70,9 @@ export default function Inventory({ variants, movements, products, run, go }) {
                 select(null);
               }}
             >
-              Cancelar
+              Cancel
             </button>
-            <button className="gold">Guardar</button>
+            <button className="gold">Save</button>
           </footer>
         </form>
       ) : (
@@ -82,12 +82,12 @@ export default function Inventory({ variants, movements, products, run, go }) {
             className="gold"
             onClick={() => (products.length ? add(true) : go(1))}
           >
-            {products.length ? "+ Nueva variante" : "Crear producto"}
+            {products.length ? "+ New variant" : "Create product"}
           </button>
         </div>
       )}
       <Table
-        headers={["Producto", "Talla", "Color", "Existencias", "Acciones"]}
+        headers={["Product", "Size", "Color", "Stock", "Actions"]}
       >
         {variants
           .filter((v) => matches(v, q))
@@ -111,14 +111,14 @@ export default function Inventory({ variants, movements, products, run, go }) {
                     window.scrollTo(0, 0);
                   }}
                 >
-                  Ajustar
+                  Adjust
                 </button>
               </td>
             </tr>
           ))}
       </Table>
-      <h2>Movimientos</h2>
-      <Table headers={["Fecha", "Variante", "Motivo", "Cambio", "Saldo"]}>
+      <h2>Movements</h2>
+      <Table headers={["Date", "Variant", "Reason", "Change", "Balance"]}>
         {movements
           .filter(
             (m) => byId.has(m.variant_id) && matches(byId.get(m.variant_id), q),

@@ -8,6 +8,7 @@ import {
   ReceiptText,
   RotateCw,
   Layers3,
+  DatabaseBackup,
 } from "lucide-react";
 import { api } from "./api";
 import Dashboard from "./pages/Dashboard";
@@ -17,12 +18,12 @@ import Inventory from "./pages/Inventory";
 import Pos from "./pages/Pos";
 import Sales from "./pages/Sales";
 const pages = [
-  ["Resumen", LayoutDashboard, Dashboard],
-  ["Productos", Package, Products],
-  ["Categorías", Tags, Categories],
-  ["Inventario", ArrowLeftRight, Inventory],
-  ["Caja", ShoppingBag, Pos],
-  ["Ventas", ReceiptText, Sales],
+  ["Dashboard", LayoutDashboard, Dashboard],
+  ["Products", Package, Products],
+  ["Categories", Tags, Categories],
+  ["Inventory", ArrowLeftRight, Inventory],
+  ["Checkout", ShoppingBag, Pos],
+  ["Sales", ReceiptText, Sales],
 ];
 export default function App() {
   const [page, setPage] = useState(0),
@@ -58,14 +59,14 @@ export default function App() {
         saved = true;
         done?.();
         setNotice({
-          text: success + (result?.id ? " · N.º " + result.id : ""),
+          text: success + (result?.id ? " · No. " + result.id : ""),
         });
       }
       await load();
     } catch (e) {
       setNotice({
         error: true,
-        text: saved ? "Guardado. Actualiza para ver los datos." : e.message,
+        text: saved ? "Saved. Refresh to see the data." : e.message,
       });
     } finally {
       setBusy(false);
@@ -86,8 +87,8 @@ export default function App() {
         </div>
         {pages.map(([name, Icon], i) => (
           <div key={name}>
-            {i === 0 && <small>GESTIÓN</small>}
-            {i === 4 && <small>COMERCIO</small>}
+            {i === 0 && <small>MANAGEMENT</small>}
+            {i === 4 && <small>SALES</small>}
             <button
               disabled={busy}
               className={i === page ? "selected" : ""}
@@ -102,19 +103,33 @@ export default function App() {
           </div>
         ))}
         <div className="foot">
-          <i /> Tienda local<small>Veloura Desktop · 1.0</small>
+          <i /> Local store<small>Veloura Desktop · 1.0</small>
         </div>
       </aside>
       <main>
         <header>
           <div>
-            <small>MI TIENDA &nbsp; / &nbsp; {title.toUpperCase()}</small>
+            <small>MY STORE &nbsp; / &nbsp; {title.toUpperCase()}</small>
             <h1>{title}</h1>
           </div>
-          <button title="Actualizar" disabled={busy} onClick={() => run()}>
-            <RotateCw size={16} />
-            Actualizar
-          </button>
+          <div className="row">
+            <button
+              disabled={busy}
+              onClick={() =>
+                run(
+                  () => api("backup", {}),
+                  "Backup saved in .veloura\\backups",
+                )
+              }
+            >
+              <DatabaseBackup size={16} />
+              Backup
+            </button>
+            <button title="Refresh" disabled={busy} onClick={() => run()}>
+              <RotateCw size={16} />
+              Refresh
+            </button>
+          </div>
         </header>
         {notice && (
           <div
@@ -130,7 +145,7 @@ export default function App() {
             <Page {...data} run={run} go={go} cart={cart} setCart={setCart} />
           </fieldset>
         ) : (
-          busy && "Conectando…"
+          busy && "Connecting…"
         )}
       </main>
     </>

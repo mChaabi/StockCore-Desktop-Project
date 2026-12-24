@@ -1,0 +1,89 @@
+import { Package, Search, X } from "lucide-react";
+export function Product({ p }) {
+  return (
+    <div className="row">
+      <div className="thumb">
+        {p.image_url ? <img src={p.image_url} alt="" /> : <Package size={19} />}
+      </div>
+      <div>
+        <b>{p.name}</b>
+        <small>{p.sku}</small>
+      </div>
+    </div>
+  );
+}
+export function SearchBox({ q, set }) {
+  return (
+    <label className="search row">
+      <Search size={17} />
+      <input
+        placeholder="Buscar por nombre o SKU"
+        value={q}
+        onChange={(e) => set(e.target.value)}
+      />
+    </label>
+  );
+}
+export function matches(p, q) {
+  return (p.name + " " + p.sku).toLowerCase().includes(q.toLowerCase().trim());
+}
+export function Table({ headers, children }) {
+  return (
+    <section className="table">
+      <table>
+        <thead>
+          <tr>
+            {headers.map((h) => (
+              <th key={h}>{h}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {children?.length ? (
+            children
+          ) : (
+            <tr>
+              <td colSpan={headers.length} className="empty">
+                Sin registros
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+export function VariantFields({ remove }) {
+  return (
+    <div className="row variant">
+      <label>
+        Talla
+        <input required name="size" defaultValue="Única" maxLength="50" />
+      </label>
+      <label>
+        Color
+        <input required name="color" defaultValue="Negro" maxLength="50" />
+      </label>
+      <label>
+        Tono
+        <input type="color" name="colorHex" defaultValue="#232323" />
+      </label>
+      <label>
+        Inicial
+        <input
+          required
+          type="number"
+          min="0"
+          max="1000000"
+          defaultValue="0"
+          name="stock"
+        />
+      </label>
+      {remove && (
+        <button type="button" onClick={remove}>
+          <X size={16} />
+        </button>
+      )}
+    </div>
+  );
+}
