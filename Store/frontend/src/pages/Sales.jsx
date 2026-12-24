@@ -34,6 +34,11 @@ export default function Sales({ sales, run }) {
       () => set(null),
     );
   }
+
+  function refund(s) {
+    if (!confirm("Return sale #" + s.id + " (" + money(s.total) + ")?")) return;
+    run(() => api("sales/" + s.id + "/return", {}), "Sale returned");
+  }
   if (detail)
     return (
       <section className="ticket">
@@ -72,9 +77,7 @@ export default function Sales({ sales, run }) {
           ))}
         </select>
       </div>
-      <Table
-        headers={["No.", "Creation date", "Payment", "Total", "Actions"]}
-      >
+      <Table headers={["No.", "Creation date", "Payment", "Total", "Actions"]}>
         {sales
           .filter((s) => !filter || s.payment === filter)
           .map((s) => (
@@ -84,6 +87,9 @@ export default function Sales({ sales, run }) {
               <td>{methods[s.payment]}</td>
               <td>{money(s.total)}</td>
               <td>
+                {["CASH", "CARD"].includes(s.payment) && (
+                  <button onClick={() => refund(s)}>Return</button>
+                )}
                 <button onClick={() => show(s)}>Details</button>{" "}
                 {s.payment === "PENDING" && (
                   <>

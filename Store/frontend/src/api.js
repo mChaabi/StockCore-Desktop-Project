@@ -25,6 +25,7 @@ export const methods = {
   CARD: "Card",
   PENDING: "Pending",
   CANCELLED: "Cancelled",
+  REFUNDED: "Refunded",
 };
 export const values = (e) => {
   e.preventDefault();
