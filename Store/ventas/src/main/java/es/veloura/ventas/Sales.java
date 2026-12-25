@@ -147,8 +147,7 @@ public class Sales {
               c.method, CurrentUser.name(), id);
   }
 
-  @GetMapping("/stats/products")
-  public List> productStats(@RequestParam(defaultValue = "30") int days) {
+  public List<Map<String, Object>> productStats(@RequestParam(defaultValue = "30") int days) {
     return db.queryForList("""
       select p.sku, p.name, coalesce(sum(case when s.id is not null then l.qty else 0 end),0) qty
       from products p
@@ -192,14 +191,12 @@ public class Sales {
     if (paid.signum() != 0) addPayment(id, paid.negate());
   }
 
-  @GetMapping("/sales")
-  public List> sales() {
+  public List<Map<String, Object>> sales() {
     return db.queryForList(
             "select s.*, (select coalesce(sum(amount),0) from sale_payments p where p.sale_id=s.id) paid from sales s order by s.id desc");
   }
 
-  @GetMapping("/sales/{id}")
-  public List> lines(@PathVariable long id) {
+  public List<Map<String, Object>> lines(@PathVariable long id) {
     return db.queryForList("select * from sale_lines where sale_id=?", id);
   }
 }
