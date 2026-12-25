@@ -41,3 +41,5 @@ alter table sales add column if not exists closed_at timestamp;
 alter table movements add column if not exists username varchar(50);
 update app_users set role='OWNER' where role='ADMIN';
 update app_users set role='EMPLOYEE' where role='CASHIER';
+
+alter table sale_lines add column if not exists list_price decimal(12,2);

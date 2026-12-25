@@ -1,36 +1,52 @@
 import { useState } from "react";
 import { api, money, methods } from "../api";
 import { Product, SearchBox, matches } from "../Ui";
-export default function Pos({ products, variants, cart, setCart, run }) {
+
+export default function Pos({
+  products,
+  variants,
+  cart,
+  setCart,
+  run,
+  prices,
+  setPrices,
+}) {
   const [q, search] = useState(""),
     [pay, setPay] = useState("CASH");
+  const priceOf = (v) => prices[v.id] ?? v.price;
   const items = variants.filter((v) => cart[v.id]);
   const total =
-    items.reduce((sum, v) => sum + Math.round(v.price * 100) * cart[v.id], 0) /
-    100;
+    items.reduce(
+      (sum, v) => sum + Math.round(priceOf(v) * 100) * cart[v.id],
+      0,
+    ) / 100;
+
   function adjust(id, n) {
     const copy = { ...cart };
     if (n) copy[id] = n;
     else delete copy[id];
     setCart(copy);
   }
+
   function checkout() {
     const body = {
       paymentMethod: pay,
       items: items.map((v) => ({
         variantId: v.id,
         quantity: cart[v.id],
-        price: v.price,
+        price: priceOf(v),
       })),
     };
     run(
       () => api("pos/sale", body),
-      pay === "PENDING"
-        ? "Order saved"
-        : "Sale recorded · " + money(total),
-      () => setCart({}),
+      pay === "PENDING" ? "Order saved" : "Sale recorded · " + money(total),
+      () => {
+        setCart({});
+        setPrices({});
+      },
     );
   }
+
   return (
     <div className="split">
       <div>
@@ -64,9 +80,7 @@ export default function Pos({ products, variants, cart, setCart, run }) {
       </div>
       <section className="cart">
         <h2>Current sale</h2>
-        {!items.length && (
-          <p>Choose a size and color to add an item.</p>
-        )}
+        {!items.length && <p>Choose a size and color to add an item.</p>}
         {items.map((v) => (
           <article key={v.id}>
             <b>{v.name}</b>
@@ -85,7 +99,7 @@ export default function Pos({ products, variants, cart, setCart, run }) {
                 </button>
                 <button onClick={() => adjust(v.id, 0)}>×</button>
               </div>
-              {money(v.price * cart[v.id])}
+              {money(priceOf(v) * cart[v.id])}
             </div>
             {(!v.active || cart[v.id] > v.stock) && (
               <span className="warn">Check the quantity or status</span>
@@ -108,7 +122,8 @@ export default function Pos({ products, variants, cart, setCart, run }) {
           className="gold"
           disabled={
             !items.length ||
-            items.some((v) => !v.active || cart[v.id] > v.stock)
+            items.some((v) => !v.active || cart[v.id] > v.stock) ||
+            items.some((v) => priceOf(v) === "")
           }
           onClick={checkout}
         >

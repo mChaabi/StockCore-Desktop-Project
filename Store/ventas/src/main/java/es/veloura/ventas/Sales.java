@@ -25,6 +25,7 @@ public class Sales {
   public record Item(
     @Positive long variantId,
     @Min(1) @Max(1000000) int quantity,
+    @DecimalMin("0") @Digits(integer = 10, fraction = 2)
     @NotNull BigDecimal price
   ) {}
 
@@ -45,17 +46,14 @@ public class Sales {
     BigDecimal total = BigDecimal.ZERO;
     for (Item i : cart.items) {
       int count = db.update(
-        """
-        insert into sale_lines(sale_id,variant_id,label,price,qty)
-        select ?,v.id,concat(p.sku,' · ',p.name,' / ',v.size_label,' / ',v.color),p.price,?
-        from variants v join products p on p.id=v.product_id
-        where v.id=? and p.active and p.price=? and v.stock>=?
-        """,
-        id,
-        i.quantity,
-        i.variantId,
-        i.price,
-        i.quantity
+              """
+              insert into sale_lines(sale_id,variant_id,label,price,list_price,qty)
+              select ?,v.id,concat(p.sku,' · ',p.name,' / ',v.size_label,' / ',v.color),
+                cast(? as decimal(12,2)),p.price,?
+              from variants v join products p on p.id=v.product_id
+              where v.id=? and p.active and v.stock>=?
+              """,
+              id, i.price, i.quantity, i.variantId, i.quantity
       );
       if (count != 1) throw new IllegalArgumentException(
         "Check the item's price, status and stock."

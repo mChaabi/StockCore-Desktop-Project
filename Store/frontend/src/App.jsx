@@ -37,6 +37,7 @@ export default function App({ user, role, logout }) {
   const [notice, setNotice] = useState(),
     [cart, setCart] = useState({});
   const [title, , Page] = pages[page];
+  const [prices, setPrices] = useState({});
 
   async function load() {
     const [categories, products, variants, movements, sales] =
@@ -168,6 +169,8 @@ export default function App({ user, role, logout }) {
               cart={cart}
               setCart={setCart}
               role={role}
+              prices={prices}
+              setPrices={setPrices}
             />
           </fieldset>
         ) : (

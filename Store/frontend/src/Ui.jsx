@@ -53,7 +53,7 @@ export function Table({ headers, children }) {
     </section>
   );
 }
-export function VariantFields({ remove }) {
+export function VariantFields({ remove, size = "One size", stock = "0" }) {
   return (
     <div className="row variant">
       <label>

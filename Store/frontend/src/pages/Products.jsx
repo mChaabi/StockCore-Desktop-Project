@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api, values, money } from "../api";
 import { Product, SearchBox, matches, Table, VariantFields } from "../Ui";
 export default function Products({ categories, products, run, go }) {
+  const [msg, setMsg] = useState("");
   const [p, set] = useState(null),
     [rows, change] = useState([0]),
     [q, search] = useState(""),
@@ -17,6 +18,7 @@ export default function Products({ categories, products, run, go }) {
         ]),
       ),
     );
+
     const body = {
       name: f.name,
       sku: f.sku,
@@ -33,6 +35,30 @@ export default function Products({ categories, products, run, go }) {
       "Product saved",
       () => set(null),
     );
+  }
+  async function upload(e) {
+    const input = e.target;
+    if (!input.files[0]) return;
+    const data = new FormData();
+    data.append("file", input.files[0]);
+    setMsg("Uploading…");
+    const r = await fetch("/api/admin/upload", { method: "POST", body: data });
+    const result = await r.json().catch(() => null);
+    if (!r.ok) return setMsg(result?.message || "Upload failed (max 5 MB).");
+    input.form.elements.imageUrl.value = result.url;
+    setMsg("Image ready. Click Save product.");
+  }
+  function fillSizes(e) {
+    const count = {};
+    for (const s of e.target.form.elements.sizes.value
+      .split(/[^0-9A-Za-z.]+/)
+      .filter(Boolean))
+      count[s] = (count[s] || 0) + 1;
+    const list = Object.entries(count);
+    if (list.length)
+      change(
+        list.map(([size, stock], i) => ({ id: Date.now() + i, size, stock })),
+      );
   }
   if (p)
     return (
@@ -82,6 +108,15 @@ export default function Products({ categories, products, run, go }) {
             />
           </label>
           <label>
+            Upload photo
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={upload}
+            />
+            <small>{msg}</small>
+          </label>
+          <label>
             Description
             <input
               name="description"
@@ -102,19 +137,34 @@ export default function Products({ categories, products, run, go }) {
           <p>Manage variants and stock in Inventory.</p>
         ) : (
           <>
-            {rows.map((k) => (
+            <div className="row">
+              <label>
+                Quick sizes
+                <input
+                  name="sizes"
+                  placeholder="36,37,37,38"
+                  onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+                />
+              </label>
+              <button type="button" onClick={fillSizes}>
+                Generate
+              </button>
+            </div>
+            {rows.map((row) => (
               <VariantFields
-                key={k}
+                key={row.id}
+                size={row.size}
+                stock={row.stock}
                 remove={
                   rows.length > 1
-                    ? () => change(rows.filter((i) => i !== k))
+                    ? () => change(rows.filter((r) => r.id !== row.id))
                     : null
                 }
               />
             ))}
             <button
               type="button"
-              onClick={() => change([...rows, Math.max(...rows) + 1])}
+              onClick={() => change([...rows, { id: Date.now() }])}
             >
               + Add variant
             </button>
@@ -144,7 +194,7 @@ export default function Products({ categories, products, run, go }) {
           className="gold"
           onClick={() => {
             if (!categories.length) return go(2);
-            change([0]);
+            change([{ id: 0 }]);
             set({});
           }}
         >
@@ -152,14 +202,7 @@ export default function Products({ categories, products, run, go }) {
         </button>
       </div>
       <Table
-        headers={[
-          "Product",
-          "Category",
-          "Price",
-          "Stock",
-          "Status",
-          "Actions",
-        ]}
+        headers={["Product", "Category", "Price", "Stock", "Status", "Actions"]}
       >
         {products
           .filter((x) => matches(x, q) && (!cat || +cat === x.category_id))
