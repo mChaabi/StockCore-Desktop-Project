@@ -27,6 +27,7 @@ export const methods = {
   PENDING: "Pending",
   CANCELLED: "Cancelled",
   REFUNDED: "Refunded",
+  DEPOSIT: "3arbon", CREDIT: "Credit",
 };
 export const values = (e) => {
   e.preventDefault();

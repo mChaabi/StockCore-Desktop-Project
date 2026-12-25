@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { api, date, money, methods } from "../api";
 import { Table } from "../Ui";
 
 const isPaid = (s) => ["CASH", "CARD"].includes(s.payment);
 
 export default function Sales({ sales, run, role }) {
+  const [amount, setAmount] = useState("");
   const [detail, setDetail] = useState(),
     [error, setError] = useState(""),
     [person, setPerson] = useState(""),
@@ -31,20 +32,38 @@ export default function Sales({ sales, run, role }) {
       setError(e.message);
     }
   }
+
   function act(s, path, body, question, success) {
     if (confirm(question + " #" + s.id + " (" + money(s.total) + ")?"))
       run(() => api("sales/" + s.id + "/" + path, body), success);
   }
+
+  useEffect(() => {
+    const sale = sales.find((s) => s.id === invoiceId);
+    if (sale) {
+      show(sale);
+      setInvoiceId();
+    }
+  }, [sales, invoiceId]);
 
   if (detail)
     return (
       <section className="ticket">
         <h2>Veloura · #{detail.id}</h2>
         <p>Status: {methods[detail.payment]}</p>
-        <p>Sold by {detail.sold_by || "—"} on {date(detail.created)}</p>
-        {detail.paid_by && <p>Paid to {detail.paid_by} on {date(detail.paid_at)}</p>}
+        <p>
+          Sold by {detail.sold_by || "—"} on {date(detail.created)}
+        </p>
+        {detail.paid_by && (
+          <p>
+            Paid to {detail.paid_by} on {date(detail.paid_at)}
+          </p>
+        )}
         {detail.closed_by && (
-          <p>{methods[detail.payment]} by {detail.closed_by} on {date(detail.closed_at)}</p>
+          <p>
+            {methods[detail.payment]} by {detail.closed_by} on{" "}
+            {date(detail.closed_at)}
+          </p>
         )}
         {detail.lines.map((l) => (
           <article key={l.variant_id}>
@@ -56,9 +75,53 @@ export default function Sales({ sales, run, role }) {
           </article>
         ))}
         <h2>Total {money(detail.total)}</h2>
+        {detail.client_name && (
+          <p>
+            Client: {detail.client_name} {detail.client_phone}
+          </p>
+        )}
+        {["DEPOSIT", "CREDIT"].includes(detail.payment) && (
+          <>
+            <p>
+              Paid: {money(detail.paid)} · Rest:{" "}
+              {money(detail.total - detail.paid)}
+            </p>
+            <footer>
+              <input
+                type="number"
+                placeholder="Amount"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+              />
+              {["CASH", "CARD"].map((m) => (
+                <button
+                  key={m}
+                  onClick={() =>
+                    run(
+                      () =>
+                        api("sales/" + detail.id + "/collect", {
+                          amount,
+                          method: m,
+                        }),
+                      "Payment received",
+                      () => {
+                        setAmount("");
+                        setDetail();
+                      },
+                    )
+                  }
+                >
+                  Collect {methods[m]}
+                </button>
+              ))}
+            </footer>
+          </>
+        )}
         <footer>
           <button onClick={() => setDetail()}>Back</button>
-          <button className="gold" onClick={() => window.print()}>Print</button>
+          <button className="gold" onClick={() => window.print()}>
+            Print
+          </button>
         </footer>
       </section>
     );
@@ -69,7 +132,9 @@ export default function Sales({ sales, run, role }) {
       <div className="toolbar">
         <select value={person} onChange={(e) => setPerson(e.target.value)}>
           <option value="">All people</option>
-          {people.map((p) => <option key={p}>{p}</option>)}
+          {people.map((p) => (
+            <option key={p}>{p}</option>
+          ))}
         </select>
         <input type="date" value={day} onChange={(e) => setDay(e.target.value)} />
       </div>
@@ -96,16 +161,40 @@ export default function Sales({ sales, run, role }) {
               <button onClick={() => show(s)}>Details</button>
               {s.payment === "PENDING" &&
                 ["CASH", "CARD"].map((m) => (
-                  <button key={m} onClick={() => act(s, "pay", { method: m }, "Collect " + methods[m] + " for", "Sale recorded")}>
+                  <button
+                    key={m}
+                    onClick={() =>
+                      act(
+                        s,
+                        "pay",
+                        { method: m },
+                        "Collect " + methods[m] + " for",
+                        "Sale recorded",
+                      )
+                    }
+                  >
                     {methods[m]}
                   </button>
                 ))}
               {boss && s.payment === "PENDING" && (
-                <button onClick={() => act(s, "cancel", {}, "Cancel order", "Order cancelled")}>Cancel</button>
+                <button
+                  onClick={() =>
+                    act(s, "cancel", {}, "Cancel order", "Order cancelled")
+                  }
+                >
+                  Cancel
+                </button>
               )}
-              {boss && isPaid(s) && (
-                <button onClick={() => act(s, "return", {}, "Return sale", "Sale returned")}>Return</button>
-              )}
+              {boss &&
+                (isPaid(s) || ["DEPOSIT", "CREDIT"].includes(s.payment)) && (
+                  <button
+                    onClick={() =>
+                      act(s, "return", {}, "Return sale", "Sale returned")
+                    }
+                  >
+                    Return
+                  </button>
+                )}
             </td>
           </tr>
         ))}

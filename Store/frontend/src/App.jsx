@@ -38,6 +38,7 @@ export default function App({ user, role, logout }) {
     [cart, setCart] = useState({});
   const [title, , Page] = pages[page];
   const [prices, setPrices] = useState({});
+  const [invoice, setInvoice] = useState({});
 
   async function load() {
     const [categories, products, variants, movements, sales] =
@@ -171,6 +172,12 @@ export default function App({ user, role, logout }) {
               role={role}
               prices={prices}
               setPrices={setPrices}
+              invoiceId={invoiceId}
+              setInvoiceId={setInvoiceId}
+              openInvoice={(id) => {
+                setInvoiceId(id);
+                setPage(5);
+              }}
             />
           </fieldset>
         ) : (

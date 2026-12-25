@@ -1,133 +1,191 @@
 import { useState } from "react";
-import { api, money, methods } from "../api";
+import { api, money } from "../api";
 import { Product, SearchBox, matches } from "../Ui";
 
-export default function Pos({
-  products,
-  variants,
-  cart,
-  setCart,
-  run,
-  prices,
-  setPrices,
-}) {
+export default function Pos({ products, variants, run, openInvoice }) {
   const [q, search] = useState(""),
-    [pay, setPay] = useState("CASH");
-  const priceOf = (v) => prices[v.id] ?? v.price;
-  const items = variants.filter((v) => cart[v.id]);
+    [product, setProduct] = useState(),
+    [variant, setVariant] = useState(),
+    [price, setPrice] = useState(""),
+    [qty, setQty] = useState(1),
+    [items, setItems] = useState([]),
+    [type, setType] = useState("CASH"),
+    [client, setClient] = useState(""),
+    [phone, setPhone] = useState(""),
+    [paid, setPaid] = useState("");
+  const later = type === "DEPOSIT" || type === "CREDIT";
+  const current =
+    variant && price !== "" && qty >= 1 && qty <= variant.stock
+      ? { v: variant, price: Number(price), qty: Number(qty) }
+      : null;
+  const all = current
+    ? [...items.filter((i) => i.v.id !== current.v.id), current]
+    : items;
   const total =
-    items.reduce(
-      (sum, v) => sum + Math.round(priceOf(v) * 100) * cart[v.id],
-      0,
-    ) / 100;
+    all.reduce((s, i) => s + Math.round(i.price * 100) * i.qty, 0) / 100;
 
-  function adjust(id, n) {
-    const copy = { ...cart };
-    if (n) copy[id] = n;
-    else delete copy[id];
-    setCart(copy);
+  function pick(v) {
+    setVariant(v);
+    setPrice(v.price);
+    setQty(1);
   }
-
-  function checkout() {
-    const body = {
-      paymentMethod: pay,
-      items: items.map((v) => ({
-        variantId: v.id,
-        quantity: cart[v.id],
-        price: priceOf(v),
-      })),
-    };
+  function addMore() {
+    setItems(all);
+    setProduct();
+    setVariant();
+  }
+  function sell() {
+    let id;
     run(
-      () => api("pos/sale", body),
-      pay === "PENDING" ? "Order saved" : "Sale recorded · " + money(total),
-      () => {
-        setCart({});
-        setPrices({});
+      async () => {
+        const r = await api("pos/sale", {
+          paymentMethod: type,
+          items: all.map((i) => ({
+            variantId: i.v.id,
+            quantity: i.qty,
+            price: i.price,
+          })),
+          clientName: client,
+          clientPhone: phone,
+          paid: Number(paid) || 0,
+        });
+        id = r.id;
+        return r;
       },
+      "Sale saved",
+      () => openInvoice(id),
     );
   }
 
   return (
     <div className="split">
       <div>
+        <h2>1. Choose a product</h2>
         <SearchBox q={q} set={search} />
-        {products
-          .filter((p) => p.active && matches(p, q))
-          .map((p) => (
-            <section key={p.id}>
-              <div className="toolbar">
+        <div className="picker">
+          {products
+            .filter((p) => p.active && matches(p, q))
+            .map((p) => (
+              <button
+                key={p.id}
+                className={product?.id === p.id ? "on" : ""}
+                onClick={() => {
+                  setProduct(p);
+                  setVariant();
+                }}
+              >
                 <Product p={p} />
-                <b>{money(p.price)}</b>
-              </div>
-              {variants
-                .filter((v) => v.product_id === p.id)
-                .map((v) => (
-                  <button
-                    className="choice"
-                    key={v.id}
-                    disabled={(cart[v.id] || 0) >= v.stock}
-                    onClick={() => adjust(v.id, (cart[v.id] || 0) + 1)}
-                  >
-                    <i style={{ background: v.hex }} />
-                    {v.color} · {v.size_label} ({v.stock})
-                  </button>
-                ))}
-            </section>
-          ))}
-        {!products.some((p) => p.active && matches(p, q)) && (
-          <p>No products available.</p>
+              </button>
+            ))}
+        </div>
+        {product && (
+          <section>
+            <h2>2. Choose size and color</h2>
+            {variants
+              .filter((v) => v.product_id === product.id)
+              .map((v) => (
+                <button
+                  key={v.id}
+                  className={"choice " + (variant?.id === v.id ? "gold" : "")}
+                  disabled={!v.stock}
+                  onClick={() => pick(v)}
+                >
+                  {v.size_label} · {v.color} ({v.stock})
+                </button>
+              ))}
+          </section>
         )}
       </div>
       <section className="cart">
-        <h2>Current sale</h2>
-        {!items.length && <p>Choose a size and color to add an item.</p>}
-        {items.map((v) => (
-          <article key={v.id}>
-            <b>{v.name}</b>
-            <small>
-              {v.color} · {v.size_label}
-            </small>
-            <div className="toolbar">
-              <div className="row">
-                <button onClick={() => adjust(v.id, cart[v.id] - 1)}>−</button>
-                {cart[v.id]}
-                <button
-                  disabled={cart[v.id] >= v.stock}
-                  onClick={() => adjust(v.id, cart[v.id] + 1)}
-                >
-                  +
-                </button>
-                <button onClick={() => adjust(v.id, 0)}>×</button>
-              </div>
-              {money(priceOf(v) * cart[v.id])}
-            </div>
-            {(!v.active || cart[v.id] > v.stock) && (
-              <span className="warn">Check the quantity or status</span>
-            )}
+        <h2>3. Price and payment</h2>
+        {items.map((i) => (
+          <article key={i.v.id} className="toolbar">
+            {i.v.name} {i.v.size_label} × {i.qty}
+            <span>
+              {money(i.price * i.qty)}
+              <button onClick={() => setItems(items.filter((x) => x !== i))}>
+                ×
+              </button>
+            </span>
           </article>
         ))}
-        <div className="toolbar">
-          <h2>Total</h2>
-          <h2>{money(total)}</h2>
-        </div>
-        <select value={pay} onChange={(e) => setPay(e.target.value)}>
-          {["CASH", "CARD", "PENDING"].map((m) => (
-            <option value={m} key={m}>
-              {methods[m]}
-            </option>
-          ))}
-        </select>
-        {pay === "PENDING" && <p>The order does not reserve stock.</p>}
+        {variant && (
+          <>
+            <p>
+              {variant.name} · size {variant.size_label}
+            </p>
+            <label>
+              Sale price
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+              />
+            </label>
+            <label>
+              Quantity
+              <input
+                type="number"
+                min="1"
+                max={variant.stock}
+                value={qty}
+                onChange={(e) => setQty(e.target.value)}
+              />
+            </label>
+            <button onClick={addMore} disabled={!current}>
+              + Add another item
+            </button>
+          </>
+        )}
+        <label>
+          Payment
+          <select value={type} onChange={(e) => setType(e.target.value)}>
+            <option value="CASH">Cash</option>
+            <option value="CARD">Card</option>
+            <option value="DEPOSIT">3arbon</option>
+            <option value="CREDIT">Credit</option>
+          </select>
+        </label>
+        {later && (
+          <>
+            <label>
+              Client name
+              <input
+                value={client}
+                maxLength="100"
+                onChange={(e) => setClient(e.target.value)}
+              />
+            </label>
+            <label>
+              Phone
+              <input
+                value={phone}
+                maxLength="30"
+                onChange={(e) => setPhone(e.target.value)}
+              />
+            </label>
+            <label>
+              Paid now
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={paid}
+                onChange={(e) => setPaid(e.target.value)}
+              />
+            </label>
+            <p>Rest: {money(total - (Number(paid) || 0))}</p>
+          </>
+        )}
+        <h2>Total {money(total)}</h2>
         <button
           className="gold"
-          disabled={
-            !items.length ||
-            items.some((v) => !v.active || cart[v.id] > v.stock) ||
-            items.some((v) => priceOf(v) === "")
-          }
-          onClick={checkout}
+          disabled={!all.length || (variant && !current)}
+          onClick={sell}
         >
-          {pay === "PENDING" ? "Save order" : "Record payment"}
+          Sell and show invoice
         </button>
       </section>
     </div>

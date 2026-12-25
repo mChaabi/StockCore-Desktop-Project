@@ -43,3 +43,10 @@ update app_users set role='OWNER' where role='ADMIN';
 update app_users set role='EMPLOYEE' where role='CASHIER';
 
 alter table sale_lines add column if not exists list_price decimal(12,2);
+
+alter table sales add column if not exists client_name varchar(100);
+alter table sales add column if not exists client_phone varchar(30);
+create table if not exists sale_payments (
+                                             id bigint primary key, sale_id bigint not null, amount decimal(20,2) not null,
+    username varchar(50), created timestamp default current_timestamp
+    );

@@ -480,3 +480,11 @@ article .toolbar,
 th { white-space: nowrap; }
 td, th { overflow-wrap: break-word; }
 td:last-child { white-space: nowrap; }
+
+.picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-bottom: 18px; }
+.picker button.on { border-color: var(--gold); }
+.cart label { display: block; margin-bottom: 10px; }
+.bar { display: grid; grid-template-columns: 140px 1fr 90px; gap: 10px; align-items: center; margin: 8px 0; }
+.bar > div { background: #26272b; border-radius: 6px; overflow: hidden; }
+.bar i { display: block; height: 14px; margin: 0; border: 0; border-radius: 6px; background: var(--gold); animation: grow 0.9s ease-out; transition: width 0.5s; }
+@keyframes grow { from { width: 0; } }

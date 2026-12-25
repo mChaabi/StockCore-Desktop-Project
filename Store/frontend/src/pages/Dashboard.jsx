@@ -1,5 +1,6 @@
 import { money, methods, date } from "../api";
 import { Product, Table } from "../Ui";
+import Charts from "../Charts";
 import {
   Wallet,
   ReceiptText,
@@ -57,6 +58,7 @@ export default function Dashboard({ products, sales, go, categories }) {
           </button>
         </section>
       )}
+      <Charts sales={sales} />
       <div className="split">
         <div>
           <h2>

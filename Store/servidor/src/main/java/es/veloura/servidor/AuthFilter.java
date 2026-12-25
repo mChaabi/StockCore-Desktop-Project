@@ -34,7 +34,8 @@ public class AuthFilter extends OncePerRequestFilter {
                 && !path.equals("/api/admin/users") && !path.equals("/api/admin/backup"))
                 || "GET".equals(req.getMethod())
                 || path.equals("/api/admin/pos/sale")
-                || path.matches("/api/admin/sales/\\d+/pay");
+                || path.matches("/api/admin/sales/\\d+/pay")
+                || path.matches("/api/admin/sales/\\d+/collect");
         if (!allowed) {
             res.setStatus(403);
             res.setContentType("application/json");
