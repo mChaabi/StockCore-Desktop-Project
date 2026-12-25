@@ -476,3 +476,7 @@ article .toolbar,
 @media (prefers-reduced-motion: reduce) {
   .auth * { animation: none !important; transition: none; transform: none; }
 }
+
+th { white-space: nowrap; }
+td, th { overflow-wrap: break-word; }
+td:last-child { white-space: nowrap; }
