@@ -495,3 +495,5 @@ td:last-child { white-space: nowrap; }
   table { font-size: 10px; }
   td, th { padding: 4px 6px; }
 }
+
+.stats { margin-bottom: 18px; }

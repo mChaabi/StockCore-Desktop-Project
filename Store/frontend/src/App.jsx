@@ -31,7 +31,14 @@ const pages = [
 ];
 
 // Added store, startPage, and switchStore so multi-branch switching works cleanly
-export default function App({ user, role, logout, store, startPage, switchStore }) {
+export default function App({
+  user,
+  role,
+  logout,
+  store,
+  startPage,
+  switchStore,
+}) {
   // Respect an explicit startPage (including 0); otherwise keep the RBAC default
   const [page, setPage] = useState(startPage ?? (role === "EMPLOYEE" ? 4 : 0)),
     [data, setData] = useState(),
@@ -101,16 +108,15 @@ export default function App({ user, role, logout, store, startPage, switchStore 
         </div>
         {/* Branch switcher: highlights active store and avoids no-op switches */}
         <small>STORE</small>
-        {["tetouan", "martil"].map((s) => (
-          <button
-            key={s}
-            disabled={busy}
-            className={s === store ? "selected" : ""}
-            onClick={() => s !== store && switchStore(s)}
-          >
-            {s === "tetouan" ? "Tetouan" : "Martil"}
-          </button>
-        ))}
+        <select
+          aria-label="Store"
+          disabled={busy}
+          value={store}
+          onChange={(e) => switchStore(e.target.value)}
+        >
+          <option value="tetouan">Gavilia Tetouan</option>
+          <option value="martil">Gavilia Martil</option>
+        </select>
         {pages.map(([name, Icon], i) => (
           <div
             key={name}
@@ -143,7 +149,8 @@ export default function App({ user, role, logout, store, startPage, switchStore 
           <div>
             {/* Breadcrumb reflects the active Gavilia branch */}
             <small>
-              GAVILIA {store?.toUpperCase()} &nbsp; / &nbsp; {title.toUpperCase()}
+              GAVILIA {store?.toUpperCase()} &nbsp; / &nbsp;{" "}
+              {title.toUpperCase()}
             </small>
             <h1>{title}</h1>
           </div>
