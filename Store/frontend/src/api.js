@@ -11,7 +11,7 @@ export async function api(path, body, method = body ? "POST" : "GET") {
   return data;
 }
 export const money = (n) =>
-  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "MAD" }).format(
     n,
   );
 export const date = (s) =>

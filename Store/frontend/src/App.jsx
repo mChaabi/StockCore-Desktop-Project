@@ -10,6 +10,8 @@ import {
   Layers3,
   DatabaseBackup,
   UserPlus,
+  HandCoins,
+  Wallet,
 } from "lucide-react";
 import { api } from "./api";
 import Dashboard from "./pages/Dashboard";
@@ -19,6 +21,8 @@ import Inventory from "./pages/Inventory";
 import Pos from "./pages/Pos";
 import Sales from "./pages/Sales";
 import Users from "./pages/Users";
+import Debts from "./pages/Debts";
+import Expenses from "./pages/Expenses";
 
 const pages = [
   ["Dashboard", LayoutDashboard, Dashboard],
@@ -28,6 +32,8 @@ const pages = [
   ["Checkout", ShoppingBag, Pos],
   ["Sales", ReceiptText, Sales],
   ["Users", UserPlus, Users],
+  ["Client debts", HandCoins, Debts],
+  ["Expenses", Wallet, Expenses],
 ];
 
 // Added store, startPage, and switchStore so multi-branch switching works cleanly
@@ -121,7 +127,7 @@ export default function App({
           <div
             key={name}
             hidden={
-              (role === "EMPLOYEE" && i !== 4 && i !== 5) ||
+              (role === "EMPLOYEE" && ![4, 5, 7, 8].includes(i)) ||
               (i === 6 && role !== "OWNER")
             }
           >

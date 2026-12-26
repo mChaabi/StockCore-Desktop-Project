@@ -50,3 +50,10 @@ create table if not exists sale_payments (
                                              id bigint primary key, sale_id bigint not null, amount decimal(20,2) not null,
     username varchar(50), created timestamp default current_timestamp
     );
+
+create table if not exists expenses (
+                                        id bigint primary key, person varchar(100) not null, direction varchar(3) not null,
+    amount decimal(12,2) not null, reason varchar(200) not null,
+    recorded_by varchar(50), created timestamp default current_timestamp,
+    cancelled_by varchar(50)
+    );
