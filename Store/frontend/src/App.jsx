@@ -30,8 +30,10 @@ const pages = [
   ["Users", UserPlus, Users],
 ];
 
-export default function App({ user, role, logout }) {
-  const [page, setPage] = useState(role === "EMPLOYEE" ? 4 : 0),
+// Added store, startPage, and switchStore so multi-branch switching works cleanly
+export default function App({ user, role, logout, store, startPage, switchStore }) {
+  // Respect an explicit startPage (including 0); otherwise keep the RBAC default
+  const [page, setPage] = useState(startPage ?? (role === "EMPLOYEE" ? 4 : 0)),
     [data, setData] = useState(),
     [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(),
@@ -97,6 +99,18 @@ export default function App({ user, role, logout }) {
         <div className="brand">
           <Layers3 /> VELOURA
         </div>
+        {/* Branch switcher: highlights active store and avoids no-op switches */}
+        <small>STORE</small>
+        {["tetouan", "martil"].map((s) => (
+          <button
+            key={s}
+            disabled={busy}
+            className={s === store ? "selected" : ""}
+            onClick={() => s !== store && switchStore(s)}
+          >
+            {s === "tetouan" ? "Tetouan" : "Martil"}
+          </button>
+        ))}
         {pages.map(([name, Icon], i) => (
           <div
             key={name}
@@ -127,7 +141,10 @@ export default function App({ user, role, logout }) {
       <main>
         <header>
           <div>
-            <small>MY STORE &nbsp; / &nbsp; {title.toUpperCase()}</small>
+            {/* Breadcrumb reflects the active Gavilia branch */}
+            <small>
+              GAVILIA {store?.toUpperCase()} &nbsp; / &nbsp; {title.toUpperCase()}
+            </small>
             <h1>{title}</h1>
           </div>
           <div className="row">

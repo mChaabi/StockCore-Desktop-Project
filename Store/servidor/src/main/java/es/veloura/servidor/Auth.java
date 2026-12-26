@@ -3,6 +3,8 @@ package es.veloura.servidor;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
+
+import java.util.List;
 import java.util.Map;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -29,11 +31,9 @@ public class Auth {
         var session = req.getSession(false);
         Object user = session == null ? null : session.getAttribute("user");
         Object role = session == null ? null : session.getAttribute("role");
-        return Map.of(
-                "setup", noUsers(),
-                "user", user == null ? "" : user,
-                "role", role == null ? "" : role
-        );
+        Object store = session == null ? null : session.getAttribute("store");
+        return Map.of("setup", noUsers(), "user", user == null ? "" : user,
+                "role", role == null ? "" : role, "store", store == null ? "tetouan" : store);
     }
 
     @PostMapping("/setup")
@@ -77,5 +77,15 @@ public class Auth {
         req.changeSessionId();
         req.getSession().setAttribute("user", username);
         req.getSession().setAttribute("role", role);
+    }
+
+    @PostMapping("/store")
+    public void store(@RequestParam String name, HttpServletRequest req) {
+        var session = req.getSession(false);
+        if (session == null || session.getAttribute("user") == null)
+            throw new IllegalArgumentException("Please log in.");
+        if (!List.of("tetouan", "martil").contains(name))
+            throw new IllegalArgumentException("Unknown store.");
+        session.setAttribute("store", name);
     }
 }

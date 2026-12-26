@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { api, date, money, methods } from "../api";
 import { Table } from "../Ui";
-import { DayReport } from "../DayReport";
+import DayReport from "../DayReport";
 
 const isPaid = (s) => ["CASH", "CARD"].includes(s.payment);
 
