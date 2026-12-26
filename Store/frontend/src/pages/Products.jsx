@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, values, money } from "../api";
 import { Product, SearchBox, matches, Table, VariantFields } from "../Ui";
+import { download } from "../csv";
 export default function Products({ categories, products, run, go }) {
   const [msg, setMsg] = useState("");
   const [noSize, setNoSize] = useState(false);
@@ -8,6 +9,79 @@ export default function Products({ categories, products, run, go }) {
     [rows, change] = useState([0]),
     [q, search] = useState(""),
     [cat, filter] = useState("");
+
+  const [note, setNote] = useState("");
+
+  function exportCsv() {
+    download("stock.csv", [
+      [
+        "reference",
+        "name",
+        "category",
+        "size",
+        "color",
+        "price",
+        "stock",
+        "out",
+        "remaining",
+      ],
+      ...variants.map((v) => [
+        v.sku,
+        v.name,
+        v.category_name,
+        v.size_label,
+        v.color,
+        v.price,
+        v.stock,
+        "",
+        "",
+      ]),
+    ]);
+  }
+
+  async function importCsv(e) {
+    const input = e.target;
+    const file = input.files[0];
+    input.value = "";
+    if (!file) return;
+    if (!cat) return setNote("Choose a category in the list first.");
+    const lines = (await file.text())
+      .replace(/^\uFEFF/, "")
+      .split(/\r?\n/)
+      .filter(Boolean);
+    const sep = lines[0].includes(";") ? ";" : ",";
+    const [head, ...data] = lines.map((l) => l.split(sep).map((c) => c.trim()));
+    const at = (row, key) => row[head.indexOf(key)];
+    const known = new Set(products.map((x) => x.sku.toUpperCase()));
+    const todo = data.filter(
+      (r) => at(r, "reference") && !known.has(at(r, "reference").toUpperCase()),
+    );
+    if (!confirm("Import " + todo.length + " new products?")) return;
+    run(
+      async () => {
+        for (const r of todo)
+          await api("products", {
+            name: at(r, "name"),
+            sku: at(r, "reference"),
+            categoryId: cat,
+            price: at(r, "price") || 0,
+            description: "",
+            imageUrl: "",
+            active: true,
+            variants: [
+              {
+                size: "One size",
+                color: "Mixed",
+                colorHex: "#232323",
+                stock: Number(at(r, "stock")) || 0,
+              },
+            ],
+          });
+      },
+      "Import finished",
+      () => setNote(todo.length + " products imported."),
+    );
+  }
   function save(e) {
     const f = values(e),
       data = new FormData(e.currentTarget);
@@ -64,6 +138,12 @@ export default function Products({ categories, products, run, go }) {
   if (p)
     return (
       <form onSubmit={save}>
+        <button onClick={exportCsv}>Export CSV</button>
+        <label>
+          Import CSV
+          <input type="file" accept=".csv" onChange={importCsv} />
+        </label>
+        <small>{note}</small>
         <h2>{p.id ? "Edit product" : "New product"}</h2>
         <div className="grid">
           <label>
