@@ -2,6 +2,9 @@ import { useState } from "react";
 import { api, money } from "../api";
 import { Product, SearchBox, matches } from "../Ui";
 
+const sizePrefix = (v) =>
+  v.size_label && v.size_label !== "One size" ? v.size_label + " · " : "";
+
 export default function Pos({ products, variants, run, openInvoice }) {
   const [q, search] = useState(""),
     [product, setProduct] = useState(),
@@ -33,6 +36,8 @@ export default function Pos({ products, variants, run, openInvoice }) {
     setItems(all);
     setProduct();
     setVariant();
+    setPrice("");
+    setQty(1);
   }
   function sell() {
     let id;
@@ -53,7 +58,17 @@ export default function Pos({ products, variants, run, openInvoice }) {
         return r;
       },
       "Sale saved",
-      () => openInvoice(id),
+      () => {
+        setItems([]);
+        setProduct();
+        setVariant();
+        setPrice("");
+        setQty(1);
+        setClient("");
+        setPhone("");
+        setPaid("");
+        openInvoice(id);
+      },
     );
   }
 
@@ -90,7 +105,8 @@ export default function Pos({ products, variants, run, openInvoice }) {
                   disabled={!v.stock}
                   onClick={() => pick(v)}
                 >
-                  {v.size_label} · {v.color} ({v.stock})
+                  {sizePrefix(v)}
+                  {v.color} ({v.stock})
                 </button>
               ))}
           </section>
@@ -100,7 +116,8 @@ export default function Pos({ products, variants, run, openInvoice }) {
         <h2>3. Price and payment</h2>
         {items.map((i) => (
           <article key={i.v.id} className="toolbar">
-            {i.v.name} {i.v.size_label} × {i.qty}
+            {i.v.name} · {sizePrefix(i.v)}
+            {i.v.color} × {i.qty}
             <span>
               {money(i.price * i.qty)}
               <button onClick={() => setItems(items.filter((x) => x !== i))}>
@@ -112,7 +129,8 @@ export default function Pos({ products, variants, run, openInvoice }) {
         {variant && (
           <>
             <p>
-              {variant.name} · size {variant.size_label}
+              {variant.name} · {sizePrefix(variant)}
+              {variant.color}
             </p>
             <label>
               Sale price

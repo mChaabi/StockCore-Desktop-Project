@@ -10,6 +10,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+import java.util.Map;
+
 @RestController
 @RequestMapping("/api/admin")
 public class Users {
@@ -34,5 +37,12 @@ public class Users {
         String hash = new BCryptPasswordEncoder().encode(m.password());
         if (db.update("update app_users set password=?, role=? where username=?", hash, m.role(), name) == 0)
             db.update("insert into app_users values(next value for ids,?,?,?)", name, hash, m.role());
+    }
+
+    @GetMapping("/users")
+    public List<Map<String, Object>> list(HttpSession session) {
+        if (!"OWNER".equals(session.getAttribute("role")))
+            throw new IllegalArgumentException("Owners only.");
+        return db.queryForList("select username, role from app_users order by role, username");
     }
 }

@@ -53,13 +53,22 @@ export function Table({ headers, children }) {
     </section>
   );
 }
-export function VariantFields({ remove, size = "One size", stock = "0" }) {
+export function VariantFields({
+  remove,
+  size = "One size",
+  stock = "0",
+  noSize,
+}) {
   return (
     <div className="row variant">
-      <label>
-        Size
-        <input required name="size" defaultValue="One size" maxLength="50" />
-      </label>
+      {noSize ? (
+        <input type="hidden" name="size" value="One size" />
+      ) : (
+        <label>
+          Size
+          <input required name="size" defaultValue={size} maxLength="50" />
+        </label>
+      )}
       <label>
         Color
         <input required name="color" defaultValue="Black" maxLength="50" />

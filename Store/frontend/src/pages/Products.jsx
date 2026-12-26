@@ -3,6 +3,7 @@ import { api, values, money } from "../api";
 import { Product, SearchBox, matches, Table, VariantFields } from "../Ui";
 export default function Products({ categories, products, run, go }) {
   const [msg, setMsg] = useState("");
+  const [noSize, setNoSize] = useState(false);
   const [p, set] = useState(null),
     [rows, change] = useState([0]),
     [q, search] = useState(""),
@@ -138,6 +139,14 @@ export default function Products({ categories, products, run, go }) {
         ) : (
           <>
             <div className="row">
+              <p>
+                <input
+                  type="checkbox"
+                  checked={noSize}
+                  onChange={(e) => setNoSize(e.target.checked)}
+                />{" "}
+                This product has no size (bag, accessory)
+              </p>
               <label>
                 Quick sizes
                 <input
@@ -152,6 +161,7 @@ export default function Products({ categories, products, run, go }) {
             </div>
             {rows.map((row) => (
               <VariantFields
+                noSize={noSize}
                 key={row.id}
                 size={row.size}
                 stock={row.stock}

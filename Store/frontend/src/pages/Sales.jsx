@@ -4,7 +4,7 @@ import { Table } from "../Ui";
 
 const isPaid = (s) => ["CASH", "CARD"].includes(s.payment);
 
-export default function Sales({ sales, run, role }) {
+export default function Sales({ sales, run, role, invoiceId, setInvoiceId }) {
   const [amount, setAmount] = useState("");
   const [detail, setDetail] = useState(),
     [error, setError] = useState(""),
@@ -39,12 +39,13 @@ export default function Sales({ sales, run, role }) {
   }
 
   useEffect(() => {
+    if (invoiceId == null) return;
     const sale = sales.find((s) => s.id === invoiceId);
     if (sale) {
       show(sale);
-      setInvoiceId();
+      setInvoiceId?.(null);
     }
-  }, [sales, invoiceId]);
+  }, [sales, invoiceId, setInvoiceId]);
 
   if (detail)
     return (
@@ -136,7 +137,11 @@ export default function Sales({ sales, run, role }) {
             <option key={p}>{p}</option>
           ))}
         </select>
-        <input type="date" value={day} onChange={(e) => setDay(e.target.value)} />
+        <input
+          type="date"
+          value={day}
+          onChange={(e) => setDay(e.target.value)}
+        />
       </div>
       {boss && (
         <Table headers={["Person", "Paid sales", "Total"]}>
