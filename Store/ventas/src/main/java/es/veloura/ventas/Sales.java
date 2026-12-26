@@ -5,7 +5,10 @@ import es.veloura.inventario.Stock;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.*;
+
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -201,5 +204,27 @@ public class Sales {
   @GetMapping("/sales/{id}")
   public List<Map<String, Object>> lines(@PathVariable long id) {
     return db.queryForList("select * from sale_lines where sale_id=?", id);
+  }
+
+  @GetMapping("/reports/day")
+  public Map<String, Object> dayReport(
+          @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date
+  ) {
+    var from = java.sql.Timestamp.valueOf(date.atStartOfDay());
+    var to = java.sql.Timestamp.valueOf(date.plusDays(1).atStartOfDay());
+    var lines = db.queryForList("""
+    select s.id, s.created, s.payment, s.sold_by, s.client_name,
+      p.sku, p.name, v.size_label, v.color, l.qty, l.price
+    from sales s
+    join sale_lines l on l.sale_id=s.id
+    join variants v on v.id=l.variant_id
+    join products p on p.id=v.product_id
+    where s.created>=? and s.created<?
+    order by s.id
+    """, from, to);
+    var received = db.queryForObject(
+            "select coalesce(sum(amount),0) from sale_payments where created>=? and created<?",
+            BigDecimal.class, from, to);
+    return Map.of("lines", lines, "received", received);
   }
 }
