@@ -12,6 +12,7 @@ import {
   UserPlus,
   HandCoins,
   Wallet,
+  KeyRound,
 } from "lucide-react";
 import { api } from "./api";
 import Dashboard from "./pages/Dashboard";
@@ -23,6 +24,7 @@ import Sales from "./pages/Sales";
 import Users from "./pages/Users";
 import Debts from "./pages/Debts";
 import Expenses from "./pages/Expenses";
+import Account from "./pages/Account";
 
 const pages = [
   ["Dashboard", LayoutDashboard, Dashboard],
@@ -34,6 +36,7 @@ const pages = [
   ["Users", UserPlus, Users],
   ["Client debts", HandCoins, Debts],
   ["Expenses", Wallet, Expenses],
+  ["My account", KeyRound, Account],
 ];
 
 // Added store, startPage, and switchStore so multi-branch switching works cleanly
@@ -127,7 +130,7 @@ export default function App({
           <div
             key={name}
             hidden={
-              (role === "EMPLOYEE" && ![4, 5, 7, 8].includes(i)) ||
+              (role === "EMPLOYEE" && ![4, 5, 7, 8, 9].includes(i)) ||
               (i === 6 && role !== "OWNER")
             }
           >
@@ -195,6 +198,7 @@ export default function App({
           <fieldset disabled={busy}>
             <Page
               {...data}
+              user={user}
               run={run}
               go={go}
               cart={cart}

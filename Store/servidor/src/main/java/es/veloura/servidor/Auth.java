@@ -88,4 +88,24 @@ public class Auth {
             throw new IllegalArgumentException("Unknown store.");
         session.setAttribute("store", name);
     }
+
+    public record PasswordChange(
+            @NotNull @Size(max = 72) String current,
+            @NotNull @Size(min = 8, max = 72) String password
+    ) {}
+
+    @PostMapping("/password")
+    public void password(@Valid @RequestBody PasswordChange c, HttpServletRequest req) {
+        var session = req.getSession(false);
+        if (session == null || session.getAttribute("user") == null)
+            throw new IllegalArgumentException("Please log in.");
+        String name = (String) session.getAttribute("user");
+        String hash = db.queryForObject(
+                "select password from app_users where username=?", String.class, name);
+        if (!encoder.matches(c.current(), hash))
+            throw new IllegalArgumentException("Current password is wrong.");
+        db.update("update app_users set password=? where username=?",
+                encoder.encode(c.password()), name);
+        req.changeSessionId();
+    }
 }
