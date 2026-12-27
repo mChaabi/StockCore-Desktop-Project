@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { api, values } from "./api";
 import App from "./App.jsx";
+import { LanguageSelect } from "./i18n.jsx";
 
 export default function Login() {
   const [start, setStart] = useState();
@@ -61,6 +62,7 @@ export default function Login() {
           call(me.setup ? "/api/auth/setup" : "/api/auth/login", values(e))
         }
       >
+        <LanguageSelect />
         <h2>{me.setup ? "Create admin account" : "Log in"}</h2>
         <label>
           Username

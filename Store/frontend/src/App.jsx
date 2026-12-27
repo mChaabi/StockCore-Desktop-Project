@@ -25,6 +25,7 @@ import Users from "./pages/Users";
 import Debts from "./pages/Debts";
 import Expenses from "./pages/Expenses";
 import Account from "./pages/Account";
+import { LanguageSelect } from "./i18n";
 
 const pages = [
   ["Dashboard", LayoutDashboard, Dashboard],
@@ -115,6 +116,7 @@ export default function App({
         <div className="brand">
           <Layers3 /> VELOURA
         </div>
+        <LanguageSelect />
         {/* Branch switcher: highlights active store and avoids no-op switches */}
         <small>STORE</small>
         <select

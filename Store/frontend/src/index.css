@@ -497,3 +497,10 @@ td:last-child { white-space: nowrap; }
 }
 
 .stats { margin-bottom: 18px; }
+
+[dir="rtl"] * { letter-spacing: 0 !important; }
+[dir="rtl"] aside { inset: 0 0 0 auto; border-right: 0; border-left: 1px solid var(--border); }
+[dir="rtl"] main { margin: 0 210px 0 0; }
+[dir="rtl"] table, [dir="rtl"] .stats button { text-align: right; }
+@media (max-width: 760px) { [dir="rtl"] main { margin: 0; } }
+@media print { [dir="rtl"] main { margin: 0; } }
