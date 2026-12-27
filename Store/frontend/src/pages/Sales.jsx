@@ -2,10 +2,18 @@ import { useState, useEffect } from "react";
 import { api, date, money, methods } from "../api";
 import { Table } from "../Ui";
 import DayReport from "../DayReport";
+import SendWhatsApp from "../SendWhatsApp";
 
 const isPaid = (s) => ["CASH", "CARD"].includes(s.payment);
 
-export default function Sales({ sales, run, role, invoiceId, setInvoiceId }) {
+export default function Sales({
+  sales,
+  run,
+  role,
+  invoiceId,
+  setInvoiceId,
+  store,
+}) {
   const [amount, setAmount] = useState("");
   const [report, setReport] = useState("");
   const [detail, setDetail] = useState(),
@@ -58,7 +66,7 @@ export default function Sales({ sales, run, role, invoiceId, setInvoiceId }) {
         <p>
           Sold by {detail.sold_by || "—"} on {date(detail.created)}
         </p>
-        {detail.paid_by && (
+        {detail.paid_by && ["CASH", "CARD"].includes(detail.payment) && (
           <p>
             Paid to {detail.paid_by} on {date(detail.paid_at)}
           </p>
@@ -121,6 +129,7 @@ export default function Sales({ sales, run, role, invoiceId, setInvoiceId }) {
             </footer>
           </>
         )}
+        <SendWhatsApp sale={detail} store={store} />
         <footer>
           <button onClick={() => setDetail()}>Back</button>
           <button className="gold" onClick={() => window.print()}>

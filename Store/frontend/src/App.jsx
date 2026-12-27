@@ -207,6 +207,7 @@ export default function App({
               setCart={setCart}
               role={role}
               prices={prices}
+              store={store}
               setPrices={setPrices}
               invoiceId={invoiceId}
               setInvoiceId={setInvoiceId}

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog } = require("electron");
+const { app, BrowserWindow, dialog, shell } = require("electron");
 const { spawn } = require("node:child_process");
 const path = require("node:path");
 const fs = require("node:fs");
@@ -62,7 +62,10 @@ function start() {
         sandbox: true,
       },
     });
-    win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+    win.webContents.setWindowOpenHandler(({ url }) => {
+      if (url.startsWith("https://wa.me/")) shell.openExternal(url);
+      return { action: "deny" };
+    });
     win.webContents.on("will-navigate", (e) => e.preventDefault());
     win
       .loadURL("http://127.0.0.1:" + m[1] + "/index.html")
