@@ -63,7 +63,7 @@ function start() {
       },
     });
     win.webContents.setWindowOpenHandler(({ url }) => {
-      if (url.startsWith("https://wa.me/")) shell.openExternal(url);
+     if (url.startsWith("whatsapp://")) shell.openExternal(url);
       return { action: "deny" };
     });
     win.webContents.on("will-navigate", (e) => e.preventDefault());

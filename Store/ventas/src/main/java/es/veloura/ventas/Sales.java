@@ -88,6 +88,8 @@ public class Sales {
               cart.clientName.trim(), cart.clientPhone, id);
       settle(id, new Payment(type));
       if (paid.signum() > 0) addPayment(id, paid);
+      if (cart.clientPhone != null && !cart.clientPhone.isBlank())
+        db.update("update sales set client_phone=? where id=?", cart.clientPhone.trim(), id);
     } else if (!type.equals("PENDING")) settle(id, new Payment(type));
     return Map.of("id", id, "total", total);
   }

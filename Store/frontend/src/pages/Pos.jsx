@@ -176,6 +176,7 @@ export default function Pos({ products, variants, run, openInvoice }) {
                 onChange={(e) => setClient(e.target.value)}
               />
             </label>
+            -{" "}
             <label>
               Phone
               <input

@@ -75,7 +75,7 @@ export default function SendWhatsApp({ sale, store }) {
       link.click();
       setNote("Invoice saved as an image. Attach it in WhatsApp.");
     }
-    window.open("https://wa.me/" + number, "_blank");
+   window.open("whatsapp://send?phone=" + number, "_blank");
   }
 
   return (
