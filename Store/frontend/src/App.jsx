@@ -7,7 +7,6 @@ import {
   ShoppingBag,
   ReceiptText,
   RotateCw,
-  Layers3,
   DatabaseBackup,
   UserPlus,
   HandCoins,
@@ -26,6 +25,8 @@ import Debts from "./pages/Debts";
 import Expenses from "./pages/Expenses";
 import Account from "./pages/Account";
 import { LanguageSelect } from "./i18n";
+import gaviliaLogo from "./assets/gaviliaLogo.png";
+import { ThemeSelect } from "./theme.jsx"
 
 const pages = [
   ["Dashboard", LayoutDashboard, Dashboard],
@@ -114,9 +115,11 @@ export default function App({
     <>
       <aside>
         <div className="brand">
-          <Layers3 /> VELOURA
+          <img src={gaviliaLogo} alt="Gavilia" className="brand-logo" />
+          <span>GAVILIA</span>
         </div>
         <LanguageSelect />
+        <ThemeSelect/>
         {/* Branch switcher: highlights active store and avoids no-op switches */}
         <small>STORE</small>
         <select
@@ -152,7 +155,7 @@ export default function App({
           </div>
         ))}
         <div className="foot">
-          <i /> Local store<small>Veloura Desktop · 1.0</small>
+          <i /> Local store<small>Gavilia Desktop · 1.0</small>
         </div>
       </aside>
       <main>

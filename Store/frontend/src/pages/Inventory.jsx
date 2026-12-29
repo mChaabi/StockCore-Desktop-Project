@@ -1,11 +1,16 @@
 import { useState } from "react";
 import { api, values, date, label } from "../api";
 import { Table, SearchBox, matches, VariantFields } from "../Ui";
+
 export default function Inventory({ variants, movements, products, run, go }) {
-  const [q, search] = useState(""),
-    [item, select] = useState(null),
-    [adding, add] = useState(false);
+  const [q, search] = useState("");
+  const [tab, setTab] = useState("stock"); // "stock" | "movements"
+  const [variantFilter, setVariantFilter] = useState(null);
+  const [item, select] = useState(null);
+  const [adding, add] = useState(false);
+
   const byId = new Map(variants.map((v) => [v.id, v]));
+
   function save(e) {
     const f = values(e);
     run(
@@ -24,6 +29,13 @@ export default function Inventory({ variants, movements, products, run, go }) {
       },
     );
   }
+
+  const filteredMovements = movements.filter((m) => {
+    if (!byId.has(m.variant_id)) return false;
+    if (variantFilter && m.variant_id !== variantFilter.id) return false;
+    return matches(byId.get(m.variant_id), q);
+  });
+
   return (
     <>
       {item || adding ? (
@@ -77,6 +89,22 @@ export default function Inventory({ variants, movements, products, run, go }) {
         </form>
       ) : (
         <div className="toolbar">
+          <div className="row">
+            <button
+              type="button"
+              className={tab === "stock" ? "gold" : ""}
+              onClick={() => setTab("stock")}
+            >
+              Stock ({variants.length})
+            </button>
+            <button
+              type="button"
+              className={tab === "movements" ? "gold" : ""}
+              onClick={() => setTab("movements")}
+            >
+              Movements ({movements.length})
+            </button>
+          </div>
           <SearchBox q={q} set={search} />
           <button
             className="gold"
@@ -86,58 +114,75 @@ export default function Inventory({ variants, movements, products, run, go }) {
           </button>
         </div>
       )}
-      <Table
-        headers={["Product", "Size", "Color", "Stock", "Actions"]}
-      >
-        {variants
-          .filter((v) => matches(v, q))
-          .map((v) => (
-            <tr key={v.id}>
-              <td>
-                {v.name}
-                <small>{v.sku}</small>
-              </td>
-              <td>{v.size_label}</td>
-              <td>
-                <i style={{ background: v.hex }} />
-                {v.color}
-              </td>
-              <td className={v.stock <= 5 ? "warn" : "ok"}>{v.stock}</td>
-              <td>
-                <button
-                  onClick={() => {
-                    add(false);
-                    select(v);
-                    window.scrollTo(0, 0);
-                  }}
-                >
-                  Adjust
-                </button>
-              </td>
-            </tr>
-          ))}
-      </Table>
-      <h2>Movements</h2>
-      <Table headers={["Date", "Variant", "Reason", "Change", "Balance"]}>
-        {movements
-          .filter(
-            (m) => byId.has(m.variant_id) && matches(byId.get(m.variant_id), q),
-          )
-          .map((m) => (
-            <tr key={m.id}>
-              <td>{date(m.created)}</td>
-              <td>{label(byId.get(m.variant_id))}</td>
-              <td>
-                {m.reason} {m.sale_id && "#" + m.sale_id}
-              </td>
-              <td className={m.delta > 0 ? "ok" : "warn"}>
-                {m.delta > 0 ? "+" : ""}
-                {m.delta}
-              </td>
-              <td>{m.balance}</td>
-            </tr>
-          ))}
-      </Table>
+
+      {tab === "stock" ? (
+        <Table headers={["Product", "Size", "Color", "Stock", "Actions"]}>
+          {variants
+            .filter((v) => matches(v, q))
+            .map((v) => (
+              <tr key={v.id}>
+                <td>
+                  {v.name}
+                  <small>{v.sku}</small>
+                </td>
+                <td>{v.size_label}</td>
+                <td>
+                  <i style={{ background: v.hex }} />
+                  {v.color}
+                </td>
+                <td className={v.stock <= 5 ? "warn" : "ok"}>{v.stock}</td>
+                <td className="row">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      add(false);
+                      select(v);
+                      window.scrollTo(0, 0);
+                    }}
+                  >
+                    Adjust
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setVariantFilter(v);
+                      setTab("movements");
+                    }}
+                  >
+                    History
+                  </button>
+                </td>
+              </tr>
+            ))}
+        </Table>
+      ) : (
+        <>
+          {variantFilter && (
+            <div className="notice">
+              Filtered by: <strong>{label(variantFilter)}</strong>
+              <button type="button" onClick={() => setVariantFilter(null)}>
+                All movements
+              </button>
+            </div>
+          )}
+          <Table headers={["Date", "Variant", "Reason", "Change", "Balance"]}>
+            {filteredMovements.map((m) => (
+              <tr key={m.id}>
+                <td>{date(m.created)}</td>
+                <td>{label(byId.get(m.variant_id))}</td>
+                <td>
+                  {m.reason} {m.sale_id && "#" + m.sale_id}
+                </td>
+                <td className={m.delta > 0 ? "ok" : "warn"}>
+                  {m.delta > 0 ? "+" : ""}
+                  {m.delta}
+                </td>
+                <td>{m.balance}</td>
+              </tr>
+            ))}
+          </Table>
+        </>
+      )}
     </>
   );
 }

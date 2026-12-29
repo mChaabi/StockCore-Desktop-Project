@@ -55,6 +55,8 @@ function start() {
       minWidth: 920,
       minHeight: 640,
       backgroundColor: "#111214",
+      title: "GAVILIA - Inventory",
+      icon: path.join(__dirname, "GaviliaLogo.png"),
       autoHideMenuBar: true,
       webPreferences: {
         nodeIntegration: false,
@@ -63,7 +65,7 @@ function start() {
       },
     });
     win.webContents.setWindowOpenHandler(({ url }) => {
-     if (url.startsWith("whatsapp://")) shell.openExternal(url);
+      if (url.startsWith("https://web.whatsapp.com/")) shell.openExternal(url);
       return { action: "deny" };
     });
     win.webContents.on("will-navigate", (e) => e.preventDefault());
@@ -97,3 +99,30 @@ else {
     }
   });
 }
+
+ipcMain.handle("save-revision-pdf", async (_event, { html, filename }) => {
+  const defaultPath = path.join(
+    app.getPath("downloads"),
+    filename || "GAVILIA-Store-Revision.pdf",
+  );
+  const { canceled, filePath } = await dialog.showSaveDialog({
+    title: "Save Store Revision PDF",
+    defaultPath,
+    filters: [{ name: "PDF Files", extensions: ["pdf"] }],
+  });
+  if (canceled || !filePath) return { saved: false };
+
+  const pdfWin = new BrowserWindow({
+    show: false,
+    webPreferences: { sandbox: true },
+  });
+  await pdfWin.loadURL("data:text/html;charset=utf-8," + encodeURIComponent(html));
+  const pdfBuffer = await pdfWin.webContents.printToPDF({
+    landscape: true,
+    printBackground: true,
+    margins: { marginType: "custom", top: 0.4, bottom: 0.4, left: 0.4, right: 0.4 },
+  });
+  fsSync.writeFileSync(filePath, pdfBuffer);
+  pdfWin.destroy();
+  return { saved: true, filePath };
+});

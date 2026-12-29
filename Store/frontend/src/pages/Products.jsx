@@ -1,87 +1,204 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
+import { Download, Upload, FileDown } from "lucide-react";
 import { api, values, money } from "../api";
 import { Product, SearchBox, matches, Table, VariantFields } from "../Ui";
 import { download } from "../csv";
-export default function Products({ categories, products, run, go }) {
+import { exportRevisionPdf } from "../pdfExport";
+
+export default function Products({ categories, products, run, go, store }) {
   const [msg, setMsg] = useState("");
   const [noSize, setNoSize] = useState(false);
   const [p, set] = useState(null),
     [rows, change] = useState([0]),
     [q, search] = useState(""),
     [cat, filter] = useState("");
-
   const [note, setNote] = useState("");
+  const fileInputRef = useRef(null);
+
+  function exportPdf() {
+    const visible = products.filter(
+      (x) => matches(x, q) && (!cat || +cat === x.category_id),
+    );
+    const categoryName = categories.find(
+      (c) => String(c.id) === String(cat),
+    )?.name;
+    exportRevisionPdf({ items: visible, store, categoryName });
+  }
 
   function exportCsv() {
-    download("stock.csv", [
+    const visible = products.filter(
+      (x) => matches(x, q) && (!cat || +cat === x.category_id),
+    );
+    download("products.csv", [
       [
         "reference",
         "name",
         "category",
-        "size",
-        "color",
         "price",
         "stock",
-        "out",
-        "remaining",
+        "description",
+        "imageUrl",
+        "active",
       ],
-      ...variants.map((v) => [
-        v.sku,
-        v.name,
-        v.category_name,
-        v.size_label,
-        v.color,
-        v.price,
-        v.stock,
-        "",
-        "",
+      ...visible.map((x) => [
+        x.sku,
+        x.name,
+        x.category_name || "",
+        x.price ?? 0,
+        x.stock_qty ?? 0,
+        x.description || "",
+        x.image_url || "",
+        x.active ? "true" : "false",
       ]),
     ]);
   }
 
   async function importCsv(e) {
     const input = e.target;
-    const file = input.files[0];
+    const file = input.files?.[0];
     input.value = "";
     if (!file) return;
-    if (!cat) return setNote("Choose a category in the list first.");
-    const lines = (await file.text())
-      .replace(/^\uFEFF/, "")
-      .split(/\r?\n/)
-      .filter(Boolean);
+
+    const text = (await file.text()).replace(/^\uFEFF/, "");
+    const lines = text.split(/\r?\n/).filter((l) => l.trim());
+    if (lines.length < 2) return setNote("CSV file is empty.");
+
     const sep = lines[0].includes(";") ? ";" : ",";
-    const [head, ...data] = lines.map((l) => l.split(sep).map((c) => c.trim()));
-    const at = (row, key) => row[head.indexOf(key)];
-    const known = new Set(products.map((x) => x.sku.toUpperCase()));
-    const todo = data.filter(
-      (r) => at(r, "reference") && !known.has(at(r, "reference").toUpperCase()),
+    const head = lines[0].split(sep).map((c) => c.trim().toLowerCase());
+    const data = lines.slice(1).map((l) => l.split(sep).map((c) => c.trim()));
+
+    const idx = (...keys) => {
+      for (const k of keys) {
+        const i = head.indexOf(k.toLowerCase());
+        if (i !== -1) return i;
+      }
+      return -1;
+    };
+
+    const iRef = idx("reference", "sku", "code");
+    const iName = idx("name", "title");
+    const iPrice = idx("price", "prix");
+    const iDesc = idx("description", "desc");
+    const iImg = idx("imageurl", "image_url", "image");
+    const iCat = idx("category", "categorie");
+    const iStock = idx("stock", "qty", "total pieces");
+    const iActive = idx("active");
+
+    if (iRef === -1) {
+      return setNote("CSV must include a 'reference' or 'sku' column.");
+    }
+
+    const catByName = new Map(
+      categories.map((c) => [c.name.trim().toLowerCase(), c.id]),
     );
-    if (!confirm("Import " + todo.length + " new products?")) return;
+    const bySku = new Map(
+      products.map((x) => [
+        String(x.sku || "")
+          .trim()
+          .toUpperCase(),
+        x,
+      ]),
+    );
+
+    const rowsToProcess = data.filter((r) => r[iRef]);
+    if (!rowsToProcess.length) return setNote("No valid rows found.");
+
+    const updates = rowsToProcess.filter((r) =>
+      bySku.has(r[iRef].toUpperCase()),
+    ).length;
+    const creates = rowsToProcess.length - updates;
+
+    if (
+      !confirm(
+        `Import CSV: ${updates} product(s) to update, ${creates} new product(s) to create. Continue?`,
+      )
+    ) {
+      return;
+    }
+
     run(
       async () => {
-        for (const r of todo)
-          await api("products", {
-            name: at(r, "name"),
-            sku: at(r, "reference"),
-            categoryId: cat,
-            price: at(r, "price") || 0,
-            description: "",
-            imageUrl: "",
-            active: true,
-            variants: [
+        for (const r of rowsToProcess) {
+          const sku = r[iRef];
+          const existing = bySku.get(sku.toUpperCase());
+
+          const catFromRow =
+            iCat !== -1 ? catByName.get((r[iCat] || "").toLowerCase()) : null;
+          const categoryId =
+            catFromRow || existing?.category_id || cat || categories[0]?.id;
+
+          if (!categoryId) {
+            throw new Error(
+              `Select a category first or add a 'category' column for ${sku}.`,
+            );
+          }
+
+          const price =
+            iPrice !== -1 && r[iPrice] !== ""
+              ? Number(String(r[iPrice]).replace(",", "."))
+              : (existing?.price ?? 0);
+
+          const description =
+            iDesc !== -1 && r[iDesc] !== ""
+              ? r[iDesc]
+              : (existing?.description ?? "");
+
+          const imageUrl =
+            iImg !== -1 && r[iImg] !== ""
+              ? r[iImg]
+              : (existing?.image_url ?? "");
+
+          const name =
+            iName !== -1 && r[iName] !== ""
+              ? r[iName]
+              : (existing?.name ?? sku);
+
+          const active =
+            iActive !== -1 && r[iActive] !== ""
+              ? !["false", "0", "no"].includes(r[iActive].toLowerCase())
+              : (existing?.active ?? true);
+
+          if (existing) {
+            await api(
+              "products/" + existing.id,
               {
-                size: "One size",
-                color: "Mixed",
-                colorHex: "#232323",
-                stock: Number(at(r, "stock")) || 0,
+                name,
+                sku: existing.sku,
+                categoryId,
+                price,
+                description,
+                imageUrl,
+                active,
+                variants: [],
               },
-            ],
-          });
+              "PUT",
+            );
+          } else {
+            await api("products", {
+              name,
+              sku,
+              categoryId,
+              price,
+              description,
+              imageUrl,
+              active,
+              variants: [
+                {
+                  size: "One size",
+                  color: "Mixed",
+                  colorHex: "#232323",
+                  stock: iStock !== -1 ? Number(r[iStock]) || 0 : 0,
+                },
+              ],
+            });
+          }
+        }
       },
-      "Import finished",
-      () => setNote(todo.length + " products imported."),
+      "CSV sync finished",
+      () => setNote(`Updated ${updates}, created ${creates}.`),
     );
   }
+
   function save(e) {
     const f = values(e),
       data = new FormData(e.currentTarget);
@@ -111,6 +228,7 @@ export default function Products({ categories, products, run, go }) {
       () => set(null),
     );
   }
+
   async function upload(e) {
     const input = e.target;
     if (!input.files[0]) return;
@@ -123,6 +241,7 @@ export default function Products({ categories, products, run, go }) {
     input.form.elements.imageUrl.value = result.url;
     setMsg("Image ready. Click Save product.");
   }
+
   function fillSizes(e) {
     const count = {};
     for (const s of e.target.form.elements.sizes.value
@@ -135,15 +254,10 @@ export default function Products({ categories, products, run, go }) {
         list.map(([size, stock], i) => ({ id: Date.now() + i, size, stock })),
       );
   }
+
   if (p)
     return (
       <form onSubmit={save}>
-        <button onClick={exportCsv}>Export CSV</button>
-        <label>
-          Import CSV
-          <input type="file" accept=".csv" onChange={importCsv} />
-        </label>
-        <small>{note}</small>
         <h2>{p.id ? "Edit product" : "New product"}</h2>
         <div className="grid">
           <label>
@@ -155,7 +269,7 @@ export default function Products({ categories, products, run, go }) {
             <input name="sku" required maxLength="60" defaultValue={p.sku} />
           </label>
           <label>
-            Price (USD)
+            Price (MAD)
             <input
               name="price"
               required
@@ -268,6 +382,7 @@ export default function Products({ categories, products, run, go }) {
         </footer>
       </form>
     );
+
   return (
     <>
       <div className="toolbar">
@@ -280,7 +395,32 @@ export default function Products({ categories, products, run, go }) {
             </option>
           ))}
         </select>
+
+        <div className="csv-actions">
+          <button type="button" className="csv-btn" onClick={exportPdf}>
+            <FileDown size={15} />
+            Export PDF
+          </button>
+
+          <button
+            type="button"
+            className="csv-btn csv-btn--import"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <Upload size={15} />
+            Import & Update CSV
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".csv,text/csv"
+            onChange={importCsv}
+            hidden
+          />
+        </div>
+
         <button
+          type="button"
           className="gold"
           onClick={() => {
             if (!categories.length) return go(2);
@@ -291,6 +431,9 @@ export default function Products({ categories, products, run, go }) {
           {categories.length ? "+ New product" : "Create first category"}
         </button>
       </div>
+
+      {note && <div className="csv-note">{note}</div>}
+
       <Table
         headers={["Product", "Category", "Price", "Stock", "Status", "Actions"]}
       >
@@ -308,7 +451,9 @@ export default function Products({ categories, products, run, go }) {
               </td>
               <td>{x.active ? "Active" : "Archived"}</td>
               <td>
-                <button onClick={() => set(x)}>Edit</button>
+                <button type="button" onClick={() => set(x)}>
+                  Edit
+                </button>
               </td>
             </tr>
           ))}

@@ -12,8 +12,7 @@
     "build": "vite build",
     "desktop": "electron .",
     "dist": "node electron/package.cjs && electron-builder --win nsis --x64",
-        "desktop:dev": "electron electron/dev.cjs"
-  
+    "desktop:dev": "electron electron/dev.cjs"
   },
   "dependencies": {
     "react": "19.2.4",
@@ -27,7 +26,11 @@
     "electron-builder": "26.7.0"
   },
   "build": {
-    "appId": "es.veloura.store",
+    "appId": "com.gavilia.inventory",
+    "productName": "GAVILIA - Inventory",
+    "win": {
+      "icon": "electron/GaviliaLogo.png"
+    },
     "files": [
       "electron/main.cjs",
       "package.json"
