@@ -25,6 +25,59 @@ export default function Products({ categories, products, run, go, store }) {
     exportRevisionPdf({ items: visible, store, categoryName });
   }
 
+  async function copyToOtherStore() {
+    if (!cat) return setNote("Choose the bags category first.");
+    const other = store === "tetouan" ? "martil" : "tetouan";
+    const categoryName = categories.find((c) => c.id === +cat).name;
+    const mine = products.filter((p) => p.category_id === +cat);
+    if (!confirm("Copy " + mine.length + " products to " + other + "?")) return;
+    const use = (name) => api("/api/auth/store?name=" + name, {});
+
+    run(async () => {
+      try {
+        await use(other);
+        const find = async () =>
+          (await api("categories")).find(
+            (c) => c.name.toLowerCase() === categoryName.toLowerCase(),
+          );
+        if (!(await find()))
+          await api("categories", { name: categoryName, description: "" });
+        const target = await find();
+        const theirs = new Map(
+          (await api("products")).map((p) => [p.sku.toUpperCase(), p]),
+        );
+        for (const p of mine) {
+          const old = theirs.get(p.sku.toUpperCase());
+          await api(
+            "products" + (old ? "/" + old.id : ""),
+            {
+              name: p.name,
+              sku: p.sku,
+              price: p.price > 0 || !old ? p.price : old.price,
+              description: p.description || "",
+              imageUrl: p.image_url || old?.image_url || "",
+              categoryId: old ? old.category_id : target.id,
+              active: old ? old.active : p.active,
+              variants: old
+                ? []
+                : variants
+                    .filter((v) => v.product_id === p.id)
+                    .map((v) => ({
+                      size: v.size_label,
+                      color: v.color,
+                      colorHex: v.hex,
+                      stock: 0,
+                    })),
+            },
+            old ? "PUT" : "POST",
+          );
+        }
+      } finally {
+        await use(store);
+      }
+    }, "Products copied. Stock was not changed.");
+  }
+
   function exportCsv() {
     const visible = products.filter(
       (x) => matches(x, q) && (!cat || +cat === x.category_id),
@@ -401,6 +454,8 @@ export default function Products({ categories, products, run, go, store }) {
             <FileDown size={15} />
             Export PDF
           </button>
+
+          <button onClick={copyToOtherStore}>Copy to other store</button>
 
           <button
             type="button"

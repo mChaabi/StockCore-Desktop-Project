@@ -57,25 +57,49 @@ const notes = {
 
 function message(sale, store) {
   const lang = localStorage.getItem("lang") === "ar" ? "ar" : "en";
-  const t = texts[lang];
-  const n = notes[lang];
+  const t = texts[lang],
+    n = notes[lang];
+  const word =
+    lang === "ar"
+      ? { pay: "الأداء", items: "المنتجات" }
+      : { pay: "Payment", items: "Items" };
   const later = sale.payment === "DEPOSIT" || sale.payment === "CREDIT";
+  const line = "━━━━━━━━━━━━━━";
+
+  const items = sale.lines.map((l, i) => {
+    const [sku, ...rest] = l.label.split(" · ");
+    const [name = sku, ...options] = rest.join(" · ").split(" / ");
+    const detail = options
+      .filter((o) => !["One size", "Mixed"].includes(o))
+      .join(" · ");
+    return (
+      `*${i + 1}. ${name}*` +
+      (detail ? `\n      _${detail}_` : "") +
+      `\n      ${l.qty} × ${money(l.price)} = *${money(l.price * l.qty)}*`
+    );
+  });
+
   return [
-    `*GAVILIA ${store.toUpperCase()}*`,
-    `${n.hello} ${sale.client_name || ""}`,
-    "",
-    `*${t.invoice} #${sale.id}* · ${t[sale.payment]}`,
-    `${t.date}: ${date(sale.created)}`,
-    "",
-    ...sale.lines.map((l) => `• ${l.label}\n   ${l.qty} × ${money(l.price)}`),
-    "",
-    `*${t.total}: ${money(sale.total)}*`,
+    `🧾 *GAVILIA ${store.toUpperCase()}*`,
+    `_${t.invoice} #${sale.id}_`,
+    line,
+    ...(sale.client_name ? [`👤 ${t.client}: *${sale.client_name}*`] : []),
+    `📅 ${t.date}: ${date(sale.created)}`,
+    `💳 ${word.pay}: ${t[sale.payment]}`,
+    line,
+    `🛍️ *${word.items}*`,
+    ...items,
+    line,
+    `💰 *${t.total}: ${money(sale.total)}*`,
     ...(later
-      ? [`${t.paid}: ${money(sale.paid)}`, `*${t.rest}: ${money(sale.total - sale.paid)}*`]
+      ? [
+          `✅ ${t.paid}: ${money(sale.paid)}`,
+          `⏳ *${t.rest}: ${money(sale.total - sale.paid)}*`,
+        ]
       : []),
-    "",
+    line,
     n[sale.payment] || "",
-    t.thanks,
+    `_${t.thanks}_ 🙏`,
   ].join("\n");
 }
 
@@ -90,7 +114,15 @@ function draw(sale, store) {
   const c = canvas.getContext("2d");
   c.direction = ar ? "rtl" : "ltr";
 
-  const write = (text, x, y, size = 24, color = "#222", align = "start", max = 720) => {
+  const write = (
+    text,
+    x,
+    y,
+    size = 24,
+    color = "#222",
+    align = "start",
+    max = 720,
+  ) => {
     c.font = `${size > 26 ? "bold " : ""}${size}px "Segoe UI", sans-serif`;
     c.fillStyle = color;
     c.textAlign = align;
@@ -126,7 +158,14 @@ function draw(sale, store) {
   write(`${t.total}: ${money(sale.total)}`, W - 40, y + 20, 34, "#111", "end");
   if (sale.payment === "DEPOSIT" || sale.payment === "CREDIT") {
     write(`${t.paid}: ${money(sale.paid)}`, W - 40, y + 60, 24, "#222", "end");
-    write(`${t.rest}: ${money(sale.total - sale.paid)}`, W - 40, y + 98, 28, "#b3261e", "end");
+    write(
+      `${t.rest}: ${money(sale.total - sale.paid)}`,
+      W - 40,
+      y + 98,
+      28,
+      "#b3261e",
+      "end",
+    );
   }
   write(t.thanks, 40, H - 30, 22, "#666");
   return new Promise((done) => canvas.toBlob(done, "image/png"));
@@ -145,8 +184,12 @@ export default function SendWhatsApp({ sale, store }) {
 
     try {
       const image = await draw(sale, store);
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": image })]);
-      setNote("Press Enter to send. For the picture, then press Ctrl+V and Enter.");
+      await navigator.clipboard.write([
+        new ClipboardItem({ "image/png": image }),
+      ]);
+      setNote(
+        "Press Enter to send. For the picture, then press Ctrl+V and Enter.",
+      );
     } catch {
       setNote("Press Enter in WhatsApp to send.");
     }
