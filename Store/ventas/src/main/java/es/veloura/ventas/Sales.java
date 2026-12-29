@@ -1,13 +1,15 @@
 package es.veloura.ventas;
 
+import es.veloura.inventario.CurrentStore;
 import es.veloura.inventario.CurrentUser;
 import es.veloura.inventario.Stock;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
+import java.sql.Timestamp;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.*;
-
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,8 +30,7 @@ public class Sales {
   public record Item(
           @Positive long variantId,
           @Min(1) @Max(1000000) int quantity,
-          @DecimalMin("0") @Digits(integer = 10, fraction = 2)
-          @NotNull BigDecimal price
+          @NotNull @DecimalMin("0") @Digits(integer = 10, fraction = 2) BigDecimal price
   ) {}
 
   public record Cart(
@@ -49,33 +50,30 @@ public class Sales {
           @NotNull @Pattern(regexp = "CASH|CARD") String method
   ) {}
 
-  public record Payment(
-          @NotNull @Pattern(regexp = "CASH|CARD") String method
-  ) {}
+  public record Payment(@NotNull @Pattern(regexp = "CASH|CARD") String method) {}
 
   @PostMapping("/pos/sale")
   @Transactional
   public Map<String, Object> create(@Valid @RequestBody Cart cart) {
-    long id = db.queryForObject("select next value for ids", Long.class);
-    db.update("insert into sales(id,payment,sold_by) values(?,'PENDING',?)", id, CurrentUser.name());
+    long id = db.queryForObject("select next_id()", Long.class);
+    String store = CurrentStore.name();
+    db.update("insert into sales(id,payment,sold_by,store) values(?,'PENDING',?,?)",
+            id, CurrentUser.name(), store);
     BigDecimal total = BigDecimal.ZERO;
     for (Item i : cart.items) {
-      int count = db.update(
-              """
-              insert into sale_lines(sale_id,variant_id,label,price,list_price,qty)
-              select ?,v.id,concat(p.sku,' · ',p.name,' / ',v.size_label,' / ',v.color),
-                cast(? as decimal(12,2)),p.price,?
-              from variants v join products p on p.id=v.product_id
-              where v.id=? and p.active and v.stock>=?
-              """,
-              id, i.price, i.quantity, i.variantId, i.quantity
-      );
-      if (count != 1) throw new IllegalArgumentException(
-              "Check the item's price, status and stock."
-      );
+      int count = db.update("""
+        insert into sale_lines(sale_id,variant_id,label,price,list_price,qty)
+        select ?,v.id,concat(p.sku,' · ',p.name,' / ',v.size_label,' / ',v.color),?,p.price,?
+        from variants v join products p on p.id=v.product_id
+        where v.id=? and p.active and v.stock>=? and p.store in (?,'shared')
+        """, id, i.price, i.quantity, i.variantId, i.quantity, store);
+      if (count != 1) throw new IllegalArgumentException("Check the item's price, status and stock.");
       total = total.add(i.price.multiply(BigDecimal.valueOf(i.quantity)));
     }
     db.update("update sales set total=? where id=?", total, id);
+    if (cart.clientPhone != null && !cart.clientPhone.isBlank())
+      db.update("update sales set client_phone=? where id=?", cart.clientPhone.trim(), id);
+
     String type = cart.paymentMethod;
     if (type.equals("DEPOSIT") || type.equals("CREDIT")) {
       BigDecimal paid = cart.paid == null ? BigDecimal.ZERO : cart.paid;
@@ -84,57 +82,41 @@ public class Sales {
       if (paid.signum() < 0 || paid.compareTo(total) >= 0
               || (type.equals("DEPOSIT") && paid.signum() == 0))
         throw new IllegalArgumentException("Check the amount paid. It must be less than the total.");
-      db.update("update sales set client_name=?, client_phone=? where id=?",
-              cart.clientName.trim(), cart.clientPhone, id);
+      db.update("update sales set client_name=? where id=?", cart.clientName.trim(), id);
       settle(id, new Payment(type));
       if (paid.signum() > 0) addPayment(id, paid);
-      if (cart.clientPhone != null && !cart.clientPhone.isBlank())
-        db.update("update sales set client_phone=? where id=?", cart.clientPhone.trim(), id);
     } else if (!type.equals("PENDING")) settle(id, new Payment(type));
     return Map.of("id", id, "total", total);
   }
 
   @PostMapping("/sales/{id}/pay")
   @Transactional
-  public void settle(
-          @PathVariable long id,
-          @Valid @RequestBody Payment payment
-  ) {
-    if (
-            db.update(
-                    "update sales set payment=?, paid_by=?, paid_at=current_timestamp where id=? and payment='PENDING'",
-                    payment.method, CurrentUser.name(), id) != 1
-    ) throw new IllegalArgumentException("The order is no longer pending.");
-    var lines = db.queryForList(
-            """
-            select l.variant_id,l.qty,p.active from sale_lines l join variants v on v.id=l.variant_id
-            join products p on p.id=v.product_id where sale_id=? order by l.variant_id
-            """,
-            id
-    );
+  public void settle(@PathVariable long id, @Valid @RequestBody Payment payment) {
+    if (db.update(
+            "update sales set payment=?, paid_by=?, paid_at=current_timestamp where id=? and payment='PENDING'",
+            payment.method, CurrentUser.name(), id) != 1)
+      throw new IllegalArgumentException("The order is no longer pending.");
+    var lines = db.queryForList("""
+      select l.variant_id,l.qty,p.active from sale_lines l join variants v on v.id=l.variant_id
+      join products p on p.id=v.product_id where sale_id=? order by l.variant_id
+      """, id);
     for (var line : lines) {
-      if (
-              !Boolean.TRUE.equals(line.get("active"))
-      ) throw new IllegalArgumentException("Product archived.");
-      stock.change(
-              (Long) line.get("variant_id"),
-              -((Integer) line.get("qty")),
-              "Sale",
-              id
-      );
+      if (!Boolean.TRUE.equals(line.get("active")))
+        throw new IllegalArgumentException("Product archived.");
+      stock.change((Long) line.get("variant_id"), -((Integer) line.get("qty")), "Sale", id);
     }
     if (payment.method.equals("CASH") || payment.method.equals("CARD"))
       addPayment(id, db.queryForObject("select total from sales where id=?", BigDecimal.class, id));
   }
 
   private void addPayment(long saleId, BigDecimal amount) {
-    db.update("insert into sale_payments(id,sale_id,amount,username) values(next value for ids,?,?,?)",
+    db.update("insert into sale_payments(id,sale_id,amount,username) values(next_id(),?,?,?)",
             saleId, amount, CurrentUser.name());
   }
 
   private BigDecimal paidFor(long saleId) {
-    return db.queryForObject(
-            "select coalesce(sum(amount),0) from sale_payments where sale_id=?", BigDecimal.class, saleId);
+    return db.queryForObject("select coalesce(sum(amount),0) from sale_payments where sale_id=?",
+            BigDecimal.class, saleId);
   }
 
   @PostMapping("/sales/{id}/collect")
@@ -152,55 +134,35 @@ public class Sales {
               c.method, CurrentUser.name(), id);
   }
 
-  @GetMapping("/stats/products")
-  public List<Map<String, Object>> productStats(@RequestParam(defaultValue = "30") int days) {
-    return db.queryForList("""
-      select p.sku, p.name, coalesce(sum(case when s.id is not null then l.qty else 0 end),0) qty
-      from products p
-      left join variants v on v.product_id=p.id
-      left join sale_lines l on l.variant_id=v.id
-      left join sales s on s.id=l.sale_id and s.payment in ('CASH','CARD','CREDIT') and s.created>=?
-      where p.active group by p.id,p.sku,p.name order by qty desc
-      """, java.sql.Timestamp.valueOf(java.time.LocalDateTime.now().minusDays(days)));
-  }
-
   @PostMapping("/sales/{id}/cancel")
   public void cancel(@PathVariable long id) {
-    if (
-            db.update(
-                    "update sales set payment='CANCELLED', closed_by=?, closed_at=current_timestamp where id=? and payment='PENDING'",
-                    CurrentUser.name(), id) != 1
-    ) throw new IllegalArgumentException(
-            "Only pending orders can be cancelled."
-    );
+    if (db.update(
+            "update sales set payment='CANCELLED', closed_by=?, closed_at=current_timestamp where id=? and payment='PENDING'",
+            CurrentUser.name(), id) != 1)
+      throw new IllegalArgumentException("Only pending orders can be cancelled.");
   }
 
   @PostMapping("/sales/{id}/return")
   @Transactional
   public void refund(@PathVariable long id) {
-    if (
-            db.update(
-                    "update sales set payment='REFUNDED', closed_by=?, closed_at=current_timestamp where id=? and payment in ('CASH','CARD','DEPOSIT','CREDIT')",
-                    CurrentUser.name(), id) != 1
-    ) throw new IllegalArgumentException("Only paid sales can be returned.");
+    if (db.update(
+            "update sales set payment='REFUNDED', closed_by=?, closed_at=current_timestamp where id=? and payment in ('CASH','CARD','DEPOSIT','CREDIT')",
+            CurrentUser.name(), id) != 1)
+      throw new IllegalArgumentException("Only paid sales can be returned.");
     var lines = db.queryForList(
-            "select variant_id,qty from sale_lines where sale_id=? order by variant_id",
-            id
-    );
-    for (var line : lines) stock.change(
-            (Long) line.get("variant_id"),
-            (Integer) line.get("qty"),
-            "Return",
-            id
-    );
+            "select variant_id,qty from sale_lines where sale_id=? order by variant_id", id);
+    for (var line : lines)
+      stock.change((Long) line.get("variant_id"), (Integer) line.get("qty"), "Return", id);
     BigDecimal paid = paidFor(id);
     if (paid.signum() != 0) addPayment(id, paid.negate());
   }
 
   @GetMapping("/sales")
   public List<Map<String, Object>> sales() {
-    return db.queryForList(
-            "select s.*, (select coalesce(sum(amount),0) from sale_payments p where p.sale_id=s.id) paid from sales s order by s.id desc");
+    return db.queryForList("""
+      select s.*, (select coalesce(sum(amount),0) from sale_payments p where p.sale_id=s.id) paid
+      from sales s where s.store=? order by s.id desc
+      """, CurrentStore.name());
   }
 
   @GetMapping("/sales/{id}")
@@ -208,25 +170,39 @@ public class Sales {
     return db.queryForList("select * from sale_lines where sale_id=?", id);
   }
 
+  @GetMapping("/stats/products")
+  public List<Map<String, Object>> productStats(@RequestParam(defaultValue = "30") int days) {
+    String store = CurrentStore.name();
+    return db.queryForList("""
+      select p.sku, p.name, coalesce(sum(case when s.id is not null then l.qty else 0 end),0) qty
+      from products p
+      left join variants v on v.product_id=p.id
+      left join sale_lines l on l.variant_id=v.id
+      left join sales s on s.id=l.sale_id and s.store=?
+        and s.payment in ('CASH','CARD','CREDIT') and s.created>=?
+      where p.active and p.store in (?,'shared') group by p.id,p.sku,p.name order by qty desc
+      """, store, Timestamp.valueOf(LocalDateTime.now().minusDays(days)), store);
+  }
+
   @GetMapping("/reports/day")
   public Map<String, Object> dayReport(
-          @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date
-  ) {
-    var from = java.sql.Timestamp.valueOf(date.atStartOfDay());
-    var to = java.sql.Timestamp.valueOf(date.plusDays(1).atStartOfDay());
+          @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+    String store = CurrentStore.name();
+    var from = Timestamp.valueOf(date.atStartOfDay());
+    var to = Timestamp.valueOf(date.plusDays(1).atStartOfDay());
     var lines = db.queryForList("""
-    select s.id, s.created, s.payment, s.sold_by, s.client_name,
-      p.sku, p.name, v.size_label, v.color, l.qty, l.price
-    from sales s
-    join sale_lines l on l.sale_id=s.id
-    join variants v on v.id=l.variant_id
-    join products p on p.id=v.product_id
-    where s.created>=? and s.created<?
-    order by s.id
-    """, from, to);
-    var received = db.queryForObject(
-            "select coalesce(sum(amount),0) from sale_payments where created>=? and created<?",
-            BigDecimal.class, from, to);
+      select s.id, s.created, s.payment, s.sold_by, s.client_name,
+        p.sku, p.name, v.size_label, v.color, l.qty, l.price
+      from sales s
+      join sale_lines l on l.sale_id=s.id
+      join variants v on v.id=l.variant_id
+      join products p on p.id=v.product_id
+      where s.store=? and s.created>=? and s.created<? order by s.id
+      """, store, from, to);
+    var received = db.queryForObject("""
+      select coalesce(sum(sp.amount),0) from sale_payments sp join sales s on s.id=sp.sale_id
+      where s.store=? and sp.created>=? and sp.created<?
+      """, BigDecimal.class, store, from, to);
     return Map.of("lines", lines, "received", received);
   }
 }

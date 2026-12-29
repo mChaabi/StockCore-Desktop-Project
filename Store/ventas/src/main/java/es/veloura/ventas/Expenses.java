@@ -1,5 +1,6 @@
 package es.veloura.ventas;
 
+import es.veloura.inventario.CurrentStore;
 import es.veloura.inventario.CurrentUser;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
@@ -27,14 +28,15 @@ public class Expenses {
 
     @GetMapping
     public List<Map<String, Object>> list() {
-        return db.queryForList("select * from expenses order by id desc");
+        return db.queryForList("select * from expenses where store=? order by id desc", CurrentStore.name());
     }
 
     @PostMapping
     public void create(@Valid @RequestBody Expense e) {
         db.update(
-                "insert into expenses(id,person,direction,amount,reason,recorded_by) values(next value for ids,?,?,?,?,?)",
-                e.person().trim(), e.direction(), e.amount(), e.reason().trim(), CurrentUser.name());
+                "insert into expenses(id,person,direction,amount,reason,recorded_by,store) values(next_id(),?,?,?,?,?,?)",
+                e.person().trim(), e.direction(), e.amount(), e.reason().trim(),
+                CurrentUser.name(), CurrentStore.name());
     }
 
     @PostMapping("/{id}/cancel")

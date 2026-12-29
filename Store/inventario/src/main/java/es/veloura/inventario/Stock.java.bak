@@ -27,7 +27,7 @@ public class Stock {
   @Transactional
   @PostMapping("/products/{id}/variants")
   public void add(@PathVariable long id, @Valid @RequestBody Variant v) {
-    long key = db.queryForObject("select next value for ids", Long.class);
+    long key = db.queryForObject("select next_id()", Long.class);
     db.update(
       "insert into variants(id,product_id,size_label,color,hex) values(?,?,?,?,?)",
       key,
@@ -74,7 +74,7 @@ public class Stock {
     db.update(
       """
       insert into movements(id,variant_id,delta,balance,reason,sale_id)
-      select next value for ids,id,?,stock,?,? from variants where id=?
+      select next_id(),id,?,stock,?,? from variants where id=?
       """,
       delta,
       reason,

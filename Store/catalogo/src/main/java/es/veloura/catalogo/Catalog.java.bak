@@ -55,7 +55,7 @@ public class Catalog {
   @PostMapping("/categories")
   public void createCategory(@Valid @RequestBody Category c) {
     db.update(
-      "insert into categories values(next value for ids,?,?)",
+      "insert into categories values(next_id(),?,?)",
       c.name.trim(),
       c.description
     );
@@ -97,7 +97,7 @@ public class Catalog {
     if (
       p.variants == null || p.variants.isEmpty()
     ) throw new IllegalArgumentException("Añade una variante.");
-    long id = db.queryForObject("select next value for ids", Long.class);
+    long id = db.queryForObject("select next_id()", Long.class);
     db.update(
       "insert into products(id,category_id,name,sku,price,description,image_url,active) values(?,?,?,?,?,?,?,?)",
       id,

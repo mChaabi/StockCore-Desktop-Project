@@ -36,7 +36,7 @@ public class Users {
             throw new IllegalArgumentException("You can't change your own account.");
         String hash = new BCryptPasswordEncoder().encode(m.password());
         if (db.update("update app_users set password=?, role=? where username=?", hash, m.role(), name) == 0)
-            db.update("insert into app_users values(next value for ids,?,?,?)", name, hash, m.role());
+            db.update("insert into app_users values(next_id(),?,?,?)", name, hash, m.role());
     }
 
     @GetMapping("/users")

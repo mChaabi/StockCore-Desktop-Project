@@ -39,7 +39,7 @@ public class Sales {
   @PostMapping("/pos/sale")
   @Transactional
   public Map<String, Object> create(@Valid @RequestBody Cart cart) {
-    long id = db.queryForObject("select next value for ids", Long.class);
+    long id = db.queryForObject("select next_id()", Long.class);
     db.update("insert into sales(id,payment) values(?,'PENDING')", id);
     BigDecimal total = BigDecimal.ZERO;
     for (Item i : cart.items) {

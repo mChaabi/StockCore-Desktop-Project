@@ -40,7 +40,7 @@ public class Auth {
     public synchronized void setup(@Valid @RequestBody Credentials c, HttpServletRequest req) {
         if (!noUsers()) throw new IllegalArgumentException("Setup is already done.");
         db.update(
-                "insert into app_users values(next value for ids,?,?,'OWNER')",
+                "insert into app_users values(next_id(),?,?,'OWNER')",
                 c.username().trim(),
                 encoder.encode(c.password())
         );
