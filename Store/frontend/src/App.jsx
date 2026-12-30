@@ -102,6 +102,12 @@ export default function App({
     }
   }
 
+  // 1. Load the data when the app opens
+  useEffect(() => {
+    run();
+  }, []);
+
+  // 2. Hide the green message after 4 seconds
   useEffect(() => {
     if (!notice || notice.error) return;
     const timer = setTimeout(() => setNotice(null), 4000);
