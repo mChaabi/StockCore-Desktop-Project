@@ -3,6 +3,7 @@ import { api, date, money, methods } from "../api";
 import { Table } from "../Ui";
 import DayReport from "../DayReport";
 import SendWhatsApp from "../SendWhatsApp";
+import { ask } from "../Confirm";
 
 const isPaid = (s) => ["CASH", "CARD"].includes(s.payment);
 
@@ -43,9 +44,9 @@ export default function Sales({
     }
   }
 
-  function act(s, path, body, question, success) {
-    if (confirm(question + " #" + s.id + " (" + money(s.total) + ")?"))
-      run(() => api("sales/" + s.id + "/" + path, body), success);
+  async function act(label, confirmMsg, fn) {
+    if (confirmMsg && !(await ask(confirmMsg))) return;
+    run(fn, label, load);
   }
 
   useEffect(() => {

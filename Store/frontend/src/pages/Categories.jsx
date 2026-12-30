@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { values, api } from "../api";
 import { Table } from "../Ui";
+import { ask } from "../Confirm";
+
 export default function Categories({ categories, products, run }) {
   const [c, set] = useState({});
   function save(e) {
@@ -54,8 +56,8 @@ export default function Categories({ categories, products, run }) {
                 <button onClick={() => set(x)}>Edit</button>{" "}
                 <button
                   disabled={!!n || c.id === x.id}
-                  onClick={() =>
-                    confirm("¿Delete " + x.name + "?") &&
+                  onClick={async () =>
+                    (await ask("¿Delete " + x.name + "?")) &&
                     run(
                       () => api("categories/" + x.id, undefined, "DELETE"),
                       "Category deleted",

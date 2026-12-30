@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { api, values, money, date } from "../api";
 import { Table } from "../Ui";
+import { ask } from "../confirm";
 
 export default function Expenses({ run, role }) {
   const [rows, setRows] = useState([]), [day, setDay] = useState("");
@@ -51,7 +52,7 @@ export default function Expenses({ run, role }) {
             <td>{r.recorded_by}</td>
             <td>
               {r.cancelled_by ? "Cancelled by " + r.cancelled_by : role !== "EMPLOYEE" && (
-                <button onClick={() => confirm("Cancel this entry?") &&
+                <button onClick={async () => (await ask("Cancel this entry?")) &&
                   run(() => api("expenses/" + r.id + "/cancel", {}), "Entry cancelled", load)}>
                   Cancel
                 </button>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, money } from "../api";
 import { Product, SearchBox, matches } from "../Ui";
+import { usePages } from "../Pager";
 
 const sizePrefix = (v) =>
   v.size_label && v.size_label !== "One size" ? v.size_label + " · " : "";
@@ -72,27 +73,30 @@ export default function Pos({ products, variants, run, openInvoice }) {
     );
   }
 
+  const [shown, pager] = usePages(
+    products.filter((p) => p.active && matches(p, q)),
+  );
+
   return (
     <div className="split">
       <div>
         <h2>1. Choose a product</h2>
         <SearchBox q={q} set={search} />
         <div className="picker">
-          {products
-            .filter((p) => p.active && matches(p, q))
-            .map((p) => (
-              <button
-                key={p.id}
-                className={product?.id === p.id ? "on" : ""}
-                onClick={() => {
-                  setProduct(p);
-                  setVariant();
-                }}
-              >
-                <Product p={p} />
-              </button>
-            ))}
+          {shown.map((p) => (
+            <button
+              key={p.id}
+              className={product?.id === p.id ? "on" : ""}
+              onClick={() => {
+                setProduct(p);
+                setVariant();
+              }}
+            >
+              <Product p={p} />
+            </button>
+          ))}
         </div>
+        {pager}
         {product && (
           <section>
             <h2>2. Choose size and color</h2>

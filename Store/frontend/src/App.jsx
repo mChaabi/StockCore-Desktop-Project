@@ -26,7 +26,7 @@ import Expenses from "./pages/Expenses";
 import Account from "./pages/Account";
 import { LanguageSelect } from "./i18n";
 import gaviliaLogo from "./assets/gaviliaLogo.png";
-import { ThemeSelect } from "./theme.jsx"
+import { ThemeSelect } from "./theme.jsx";
 
 const pages = [
   ["Dashboard", LayoutDashboard, Dashboard],
@@ -103,8 +103,10 @@ export default function App({
   }
 
   useEffect(() => {
-    run();
-  }, []);
+    if (!notice || notice.error) return;
+    const timer = setTimeout(() => setNotice(null), 4000);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
   function go(i) {
     setPage(i);
@@ -119,7 +121,7 @@ export default function App({
           <span>GAVILIA</span>
         </div>
         <LanguageSelect />
-        <ThemeSelect/>
+        <ThemeSelect />
         {/* Branch switcher: highlights active store and avoids no-op switches */}
         <small>STORE</small>
         <select

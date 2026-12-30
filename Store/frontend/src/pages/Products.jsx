@@ -4,6 +4,7 @@ import { api, values, money } from "../api";
 import { Product, SearchBox, matches, Table, VariantFields } from "../Ui";
 import { download } from "../csv";
 import { exportRevisionPdf } from "../pdfExport";
+import { ask } from "../Confirm";
 
 export default function Products({ categories, products, run, go, store }) {
   const [msg, setMsg] = useState("");
@@ -30,7 +31,8 @@ export default function Products({ categories, products, run, go, store }) {
     const other = store === "tetouan" ? "martil" : "tetouan";
     const categoryName = categories.find((c) => c.id === +cat).name;
     const mine = products.filter((p) => p.category_id === +cat);
-    if (!confirm("Copy " + mine.length + " products to " + other + "?")) return;
+    if (!(await ask("Copy " + mine.length + " products to " + other + "?")))
+      return;
     const use = (name) => api("/api/auth/store?name=" + name, {});
 
     run(async () => {
@@ -60,7 +62,7 @@ export default function Products({ categories, products, run, go, store }) {
               active: old ? old.active : p.active,
               variants: old
                 ? []
-                : variants
+                : (variants || [])
                     .filter((v) => v.product_id === p.id)
                     .map((v) => ({
                       size: v.size_label,
@@ -162,9 +164,9 @@ export default function Products({ categories, products, run, go, store }) {
     const creates = rowsToProcess.length - updates;
 
     if (
-      !confirm(
+      !(await ask(
         `Import CSV: ${updates} product(s) to update, ${creates} new product(s) to create. Continue?`,
-      )
+      ))
     ) {
       return;
     }

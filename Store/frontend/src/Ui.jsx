@@ -1,4 +1,7 @@
 import { Package, Search, X } from "lucide-react";
+import { Children } from "react";
+import { usePages } from "./Pager";
+
 export function Product({ p }) {
   return (
     <div className="row">
@@ -12,6 +15,7 @@ export function Product({ p }) {
     </div>
   );
 }
+
 export function SearchBox({ q, set }) {
   return (
     <label className="search row">
@@ -24,10 +28,14 @@ export function SearchBox({ q, set }) {
     </label>
   );
 }
+
 export function matches(p, q) {
   return (p.name + " " + p.sku).toLowerCase().includes(q.toLowerCase().trim());
 }
+
 export function Table({ headers, children }) {
+  const [rows, bar] = usePages(Children.toArray(children));
+
   return (
     <section className="table">
       <table>
@@ -39,8 +47,8 @@ export function Table({ headers, children }) {
           </tr>
         </thead>
         <tbody>
-          {children?.length ? (
-            children
+          {rows.length ? (
+            rows
           ) : (
             <tr>
               <td colSpan={headers.length} className="empty">
@@ -50,9 +58,11 @@ export function Table({ headers, children }) {
           )}
         </tbody>
       </table>
+      {bar}
     </section>
   );
 }
+
 export function VariantFields({
   remove,
   size = "One size",

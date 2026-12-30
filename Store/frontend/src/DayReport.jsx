@@ -18,7 +18,10 @@ export default function DayReport({ day, back }) {
     <section className="ticket">
       <h2>Daily sales report · {day}</h2>
       <p>Pieces: {pieces} · Sales value: {money(total)} · Money received: {money(report.received)}</p>
-      <Table headers={["No.", "Time", "Seller", "Client", "Product", "Size", "Color", "Qty", "Price", "Total", "Status"]}>
+      <Table
+        all
+        headers={["No.", "Time", "Seller", "Client", "Product", "Size", "Color", "Qty", "Price", "Total", "Status"]}
+      >
         {report.lines.map((l, i) => (
           <tr key={i}>
             <td>#{l.id}</td>
